@@ -261,6 +261,21 @@ function createStore(options) {
   let memAuditSeq = 0;
   let memCatalog = [];
   let catalogStatsCache = null;
+  let medicinesCache = null; // {at, value} curated list, 60s TTL
+  const searchCache = new Map(); // catalog search/suggest results, 60s TTL
+  const CACHE_TTL = 60000;
+  function cacheGet(key) {
+    const hit = searchCache.get(key);
+    if (hit && Date.now() - hit.at < CACHE_TTL) return hit.value;
+    if (hit) searchCache.delete(key);
+    return null;
+  }
+  function cacheSet(key, value) {
+    if (searchCache.size > 300) searchCache.clear();
+    searchCache.set(key, { at: Date.now(), value });
+    return value;
+  }
+  function invalidateCaches() { medicinesCache = null; searchCache.clear(); catalogStatsCache = null; }
 
   // ---- postgres helpers -------------------------------------------------
 
@@ -289,6 +304,9 @@ function createStore(options) {
     pool = new Pool({
       connectionString: databaseUrl,
       max: 3,
+      keepAlive: true,
+      idleTimeoutMillis: 60000,
+      connectionTimeoutMillis: 10000,
       ssl: needsSsl(databaseUrl) ? { rejectUnauthorized: false } : undefined,
     });
     // An idle-client error must not crash the process.
@@ -297,6 +315,7 @@ function createStore(options) {
     });
 
     try {
+      // One multi-statement query = one round trip on cold start (was ~15).
       await pool.query(`
         CREATE TABLE IF NOT EXISTS medicines (
           id TEXT PRIMARY KEY,
@@ -329,8 +348,7 @@ function createStore(options) {
           bn JSONB,
           launched_at TEXT,
           created_at TIMESTAMPTZ DEFAULT now()
-        )`);
-      await pool.query(`
+        );
         ALTER TABLE medicines
           ADD COLUMN IF NOT EXISTS pharmacology TEXT,
           ADD COLUMN IF NOT EXISTS interactions TEXT,
@@ -341,26 +359,17 @@ function createStore(options) {
           ADD COLUMN IF NOT EXISTS strip_price NUMERIC,
           ADD COLUMN IF NOT EXISTS pack_size TEXT,
           ADD COLUMN IF NOT EXISTS bn JSONB,
-          ADD COLUMN IF NOT EXISTS launched_at TEXT`);
-      for (const name of COLLECTIONS) {
-        await pool.query(
-          `CREATE TABLE IF NOT EXISTS ${name} (
-             id TEXT PRIMARY KEY,
-             data JSONB NOT NULL,
-             created_at TIMESTAMPTZ DEFAULT now()
-           )`
-        );
-      }
-      await pool.query(`
+          ADD COLUMN IF NOT EXISTS launched_at TEXT;
+        CREATE TABLE IF NOT EXISTS jobs (id TEXT PRIMARY KEY, data JSONB NOT NULL, created_at TIMESTAMPTZ DEFAULT now());
+        CREATE TABLE IF NOT EXISTS articles (id TEXT PRIMARY KEY, data JSONB NOT NULL, created_at TIMESTAMPTZ DEFAULT now());
+        CREATE TABLE IF NOT EXISTS videos (id TEXT PRIMARY KEY, data JSONB NOT NULL, created_at TIMESTAMPTZ DEFAULT now());
         CREATE TABLE IF NOT EXISTS audit_log (
           id BIGSERIAL PRIMARY KEY,
           action TEXT,
           detail TEXT,
           by_user TEXT,
           at TIMESTAMPTZ DEFAULT now()
-        )`);
-
-      await pool.query(`
+        );
         CREATE TABLE IF NOT EXISTS catalog_medicines (
           id TEXT PRIMARY KEY,
           brand TEXT NOT NULL,
@@ -375,16 +384,17 @@ function createStore(options) {
           source TEXT,
           created_at TIMESTAMPTZ DEFAULT now(),
           updated_at TIMESTAMPTZ DEFAULT now()
-        )`);
-      await pool.query("CREATE INDEX IF NOT EXISTS idx_catalog_brand ON catalog_medicines (lower(brand))");
-      await pool.query("CREATE INDEX IF NOT EXISTS idx_catalog_generic ON catalog_medicines (generic_clean)");
-      await pool.query("CREATE INDEX IF NOT EXISTS idx_catalog_manufacturer ON catalog_medicines (lower(manufacturer))");
-      await pool.query("CREATE INDEX IF NOT EXISTS idx_catalog_form ON catalog_medicines (lower(form))");
-      try {
-        await pool.query("CREATE EXTENSION IF NOT EXISTS pg_trgm");
-        await pool.query("CREATE INDEX IF NOT EXISTS idx_catalog_brand_trgm ON catalog_medicines USING gin (lower(brand) gin_trgm_ops)");
-        await pool.query("CREATE INDEX IF NOT EXISTS idx_catalog_generic_trgm ON catalog_medicines USING gin (generic_clean gin_trgm_ops)");
-      } catch (e) { console.error("pg_trgm unavailable:", e.message); }
+        );
+        CREATE INDEX IF NOT EXISTS idx_catalog_brand ON catalog_medicines (lower(brand));
+        CREATE INDEX IF NOT EXISTS idx_catalog_brand_prefix ON catalog_medicines (lower(brand) text_pattern_ops);
+        CREATE INDEX IF NOT EXISTS idx_catalog_generic ON catalog_medicines (generic_clean);
+        CREATE INDEX IF NOT EXISTS idx_catalog_generic_prefix ON catalog_medicines (generic_clean text_pattern_ops);
+        CREATE INDEX IF NOT EXISTS idx_catalog_manufacturer ON catalog_medicines (lower(manufacturer));
+        CREATE INDEX IF NOT EXISTS idx_catalog_form ON catalog_medicines (lower(form));
+        CREATE EXTENSION IF NOT EXISTS pg_trgm;
+        CREATE INDEX IF NOT EXISTS idx_catalog_manufacturer_trgm ON catalog_medicines USING gin (lower(manufacturer) gin_trgm_ops);
+        CREATE INDEX IF NOT EXISTS idx_catalog_brand_trgm ON catalog_medicines USING gin (lower(brand) gin_trgm_ops);
+        CREATE INDEX IF NOT EXISTS idx_catalog_generic_trgm ON catalog_medicines USING gin (generic_clean gin_trgm_ops)`);
 
       // Seed only when empty, inside a transaction guarded by an advisory
       // lock so two instances starting together cannot double-seed.
@@ -394,17 +404,15 @@ function createStore(options) {
         await client.query(
           "SELECT pg_advisory_xact_lock(hashtext('medsheba_seed_medicines'))"
         );
-        const { rows } = await client.query(
-          "SELECT COUNT(*)::int AS count FROM medicines"
+        const counts = await client.query(
+          "SELECT (SELECT COUNT(*)::int FROM medicines) AS medicines" +
+            COLLECTIONS.map((n) => `, (SELECT COUNT(*)::int FROM ${n}) AS ${n}`).join("")
         );
-        if (rows[0].count === 0 && seedMedicines.length > 0) {
+        if (counts.rows[0].medicines === 0 && seedMedicines.length > 0) {
           await insertMany(client, seedMedicines);
         }
         for (const name of COLLECTIONS) {
-          const existing = await client.query(
-            `SELECT COUNT(*)::int AS count FROM ${name}`
-          );
-          if (existing.rows[0].count === 0) {
+          if (counts.rows[0][name] === 0) {
             for (const item of seedCollections[name]) {
               await client.query(
                 `INSERT INTO ${name} (id, data) VALUES ($1, $2)
@@ -463,13 +471,20 @@ function createStore(options) {
 
     async listMedicines() {
       await store.init();
-      if (mode === "memory") {
-        return memMedicines.map(normalizeMedicine).sort(byBrand);
+      if (medicinesCache && Date.now() - medicinesCache.at < CACHE_TTL) {
+        return medicinesCache.value.slice();
       }
-      const { rows } = await pool.query(
-        `SELECT ${COLUMN_LIST} FROM medicines ORDER BY brand ASC, id ASC`
-      );
-      return rows.map(rowToMedicine);
+      let value;
+      if (mode === "memory") {
+        value = memMedicines.map(normalizeMedicine).sort(byBrand);
+      } else {
+        const { rows } = await pool.query(
+          `SELECT ${COLUMN_LIST} FROM medicines ORDER BY brand ASC, id ASC`
+        );
+        value = rows.map(rowToMedicine);
+      }
+      medicinesCache = { at: Date.now(), value };
+      return value.slice();
     },
 
     async insertMedicine(m) {
@@ -480,6 +495,7 @@ function createStore(options) {
           throw new Error(`Medicine id already exists: ${med.id}`);
         }
         memMedicines.push(med);
+        invalidateCaches();
         return normalizeMedicine(med);
       }
       const placeholders = COLUMNS.map((_, i) => `$${i + 1}`).join(", ");
@@ -488,6 +504,7 @@ function createStore(options) {
          RETURNING ${COLUMN_LIST}`,
         medicineParams(med)
       );
+      invalidateCaches();
       return rowToMedicine(rows[0]);
     },
 
@@ -505,6 +522,7 @@ function createStore(options) {
           id: key,
         });
         memMedicines[index] = updated;
+        invalidateCaches();
         return normalizeMedicine(updated);
       }
       const existing = await pool.query(
@@ -525,6 +543,7 @@ function createStore(options) {
          RETURNING ${COLUMN_LIST}`,
         [key, ...medicineParams(merged).slice(1)]
       );
+      invalidateCaches();
       return rows.length ? rowToMedicine(rows[0]) : null;
     },
 
@@ -536,12 +555,14 @@ function createStore(options) {
         const index = memMedicines.findIndex((x) => x.id === key);
         if (index === -1) return null;
         const [removed] = memMedicines.splice(index, 1);
+        invalidateCaches();
         return normalizeMedicine(removed);
       }
       const { rows } = await pool.query(
         `DELETE FROM medicines WHERE id = $1 RETURNING ${COLUMN_LIST}`,
         [key]
       );
+      invalidateCaches();
       return rows.length ? rowToMedicine(rows[0]) : null;
     },
 
@@ -647,6 +668,7 @@ function createStore(options) {
     // the caller records the reset itself via addAudit(). Returns the count.
     async reset(seed, collections) {
       await store.init();
+      invalidateCaches();
       const medicines = (Array.isArray(seed) ? seed : []).map(
         normalizeMedicine
       );
@@ -700,7 +722,7 @@ function createStore(options) {
         seen.add(row.id);
         clean.push(row);
       }
-      catalogStatsCache = null;
+      invalidateCaches();
       if (mode === "memory") {
         const byId = new Map(memCatalog.map((r) => [r.id, r]));
         for (const row of clean) byId.set(row.id, row);
@@ -728,12 +750,16 @@ function createStore(options) {
         );
       }
       const { rows: countRows } = await pool.query("SELECT COUNT(*)::int AS count FROM catalog_medicines");
+      invalidateCaches();
       return { received: clean.length, total: countRows[0].count };
     },
 
     async searchCatalog(opts) {
       await store.init();
       const o = opts || {};
+      const cacheKey = "search:" + JSON.stringify(o);
+      const cached = cacheGet(cacheKey);
+      if (cached) return cached;
       const q = text(o.search).toLowerCase().trim();
       const limit = Math.min(100, Math.max(1, Number(o.limit) || 24));
       const offset = Math.max(0, Number(o.offset) || 0);
@@ -751,7 +777,7 @@ function createStore(options) {
         if (sort === "price-asc") list.sort((a, b) => (a.price ?? 1e12) - (b.price ?? 1e12) || a.brand.localeCompare(b.brand));
         else if (sort === "price-desc") list.sort((a, b) => (b.price ?? -1) - (a.price ?? -1) || a.brand.localeCompare(b.brand));
         else list.sort((a, b) => rank(a) - rank(b) || a.brand.localeCompare(b.brand));
-        return { total: list.length, medicines: list.slice(offset, offset + limit).map(catalogToMedicine) };
+        return cacheSet(cacheKey, { total: list.length, medicines: list.slice(offset, offset + limit).map(catalogToMedicine) });
       }
       const where = [];
       const params = [];
@@ -766,17 +792,21 @@ function createStore(options) {
       if (o.generic) add("generic_clean = ?", text(o.generic).toLowerCase());
       if (o.drugClass) add("drug_class = ?", o.drugClass);
       const whereSql = where.length ? "WHERE " + where.join(" AND ") : "";
-      const countRes = await pool.query(`SELECT COUNT(*)::int AS count FROM catalog_medicines ${whereSql}`, params);
+      const countParams = params.slice();
       let order = "brand ASC";
       if (q) { params.push(q + "%", q + "%"); order = `CASE WHEN lower(brand) LIKE $${params.length - 1} THEN 0 WHEN generic_clean LIKE $${params.length} THEN 1 ELSE 2 END, brand ASC`; }
       if (sort === "price-asc") order = "price ASC NULLS LAST, brand ASC";
       if (sort === "price-desc") order = "price DESC NULLS LAST, brand ASC";
       params.push(limit, offset);
-      const { rows } = await pool.query(
-        `SELECT * FROM catalog_medicines ${whereSql} ORDER BY ${order} LIMIT $${params.length - 1} OFFSET $${params.length}`,
-        params
-      );
-      return { total: countRes.rows[0].count, medicines: rows.map((r) => catalogToMedicine(rowToCatalog(r))) };
+      // Count and page in parallel: one round-trip time, not two.
+      const [countRes, pageRes] = await Promise.all([
+        pool.query(`SELECT COUNT(*)::int AS count FROM catalog_medicines ${whereSql}`, countParams),
+        pool.query(
+          `SELECT * FROM catalog_medicines ${whereSql} ORDER BY ${order} LIMIT $${params.length - 1} OFFSET $${params.length}`,
+          params
+        ),
+      ]);
+      return cacheSet(cacheKey, { total: countRes.rows[0].count, medicines: pageRes.rows.map((r) => catalogToMedicine(rowToCatalog(r))) });
     },
 
     async getCatalog(id) {
@@ -799,28 +829,48 @@ function createStore(options) {
       const query = text(q).toLowerCase().trim();
       const cap = Math.min(20, Math.max(1, Number(limit) || 8));
       if (query.length < 2) return [];
+      const cacheKey = "suggest:" + query + ":" + cap;
+      const cached = cacheGet(cacheKey);
+      if (cached) return cached;
       if (mode === "memory") {
-        const out = [];
+        const starts = [], contains = [];
         for (const r of memCatalog) {
-          if (r.brand.toLowerCase().includes(query)) out.push({ type: "Brand", label: r.brand, sub: r.generic + " " + r.strength, medicineId: r.id, catalog: true });
-          if (out.length >= cap) break;
+          const b = r.brand.toLowerCase();
+          if (b.startsWith(query)) starts.push(r);
+          else if (query.length >= 3 && b.includes(query)) contains.push(r);
         }
-        return out;
+        const out = [...starts, ...contains].slice(0, cap)
+          .map((r) => ({ type: "Brand", label: r.brand, sub: r.generic + " " + r.strength, medicineId: r.id, catalog: true }));
+        return cacheSet(cacheKey, out);
       }
-      const { rows } = await pool.query(
-        `SELECT id, brand, generic, strength FROM catalog_medicines
-         WHERE lower(brand) LIKE $1 ORDER BY CASE WHEN lower(brand) LIKE $2 THEN 0 ELSE 1 END, brand ASC LIMIT $3`,
-        ["%" + query + "%", query + "%", cap]
-      );
-      const genericRes = await pool.query(
-        `SELECT generic, COUNT(*)::int AS n FROM catalog_medicines WHERE generic_clean LIKE $1
-         GROUP BY generic ORDER BY n DESC LIMIT 3`,
-        ["%" + query + "%"]
-      );
-      return [
+      // Prefix match uses the text_pattern_ops index (fast even for 2 chars,
+      // where trigram cannot help). Generic suggestions run in parallel.
+      const [brandRes, genericRes] = await Promise.all([
+        pool.query(
+          `SELECT id, brand, generic, strength FROM catalog_medicines
+           WHERE lower(brand) LIKE $1 ORDER BY brand ASC LIMIT $2`,
+          [query + "%", cap]
+        ),
+        pool.query(
+          `SELECT generic, COUNT(*)::int AS n FROM catalog_medicines WHERE generic_clean LIKE $1
+           GROUP BY generic ORDER BY n DESC LIMIT 3`,
+          [query + "%"]
+        ),
+      ]);
+      let rows = brandRes.rows;
+      if (rows.length < cap && query.length >= 3) {
+        // Fill remaining slots with substring matches (trigram index).
+        const extra = await pool.query(
+          `SELECT id, brand, generic, strength FROM catalog_medicines
+           WHERE lower(brand) LIKE $1 AND lower(brand) NOT LIKE $2 ORDER BY brand ASC LIMIT $3`,
+          ["%" + query + "%", query + "%", cap - rows.length]
+        );
+        rows = [...rows, ...extra.rows];
+      }
+      return cacheSet(cacheKey, [
         ...rows.map((r) => ({ type: "Brand", label: r.brand, sub: r.generic + " " + r.strength, medicineId: r.id, catalog: true })),
         ...genericRes.rows.map((r) => ({ type: "Generic", label: r.generic, sub: r.n + " brands", medicineId: null, catalog: true })),
-      ];
+      ]);
     },
 
     async catalogStats() {
@@ -842,9 +892,11 @@ function createStore(options) {
                  COUNT(DISTINCT generic_clean)::int AS generics,
                  COUNT(DISTINCT manufacturer)::int AS manufacturers
           FROM catalog_medicines`);
-        const generics = await pool.query("SELECT DISTINCT generic_clean FROM catalog_medicines");
-        const manufacturers = await pool.query("SELECT manufacturer, COUNT(*)::int AS n FROM catalog_medicines GROUP BY manufacturer ORDER BY n DESC LIMIT 60");
-        const forms = await pool.query("SELECT form, COUNT(*)::int AS n FROM catalog_medicines GROUP BY form ORDER BY n DESC LIMIT 30");
+        const [generics, manufacturers, forms] = await Promise.all([
+          pool.query("SELECT DISTINCT generic_clean FROM catalog_medicines"),
+          pool.query("SELECT manufacturer, COUNT(*)::int AS n FROM catalog_medicines GROUP BY manufacturer ORDER BY n DESC LIMIT 60"),
+          pool.query("SELECT form, COUNT(*)::int AS n FROM catalog_medicines GROUP BY form ORDER BY n DESC LIMIT 30"),
+        ]);
         value = {
           catalog: rows[0].catalog, catalogGenerics: rows[0].generics, catalogManufacturers: rows[0].manufacturers,
           genericNames: generics.rows.map((r) => r.generic_clean),

@@ -96,9 +96,12 @@ app.get("/api/stats", wrap(async (req, res) => {
 }));
 
 app.get("/api/search/suggest", wrap(async (req, res) => {
-  const medicines = await store.listMedicines();
   const q = norm(req.query.q);
   if (q.length < 2) return res.json({ suggestions: [] });
+  const [medicines, catalogSuggestions] = await Promise.all([
+    store.listMedicines(),
+    store.suggestCatalog(q, 8).catch(() => []),
+  ]);
   const seen = new Set();
   const out = [];
   for (const m of medicines) {
@@ -115,13 +118,13 @@ app.get("/api/search/suggest", wrap(async (req, res) => {
     }
     if (out.length >= 10) break;
   }
-  const catalogSuggestions = await store.suggestCatalog(q, 8).catch(() => []);
   const merged = [...out];
   const keys = new Set(merged.map((x) => x.type + ":" + x.label.toLowerCase()));
   for (const cs of catalogSuggestions) {
     const key = cs.type + ":" + cs.label.toLowerCase();
     if (!keys.has(key)) { keys.add(key); merged.push(cs); }
   }
+  res.set("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
   res.json({ suggestions: merged.slice(0, 10) });
 }));
 
@@ -159,6 +162,7 @@ app.get("/api/medicines", wrap(async (req, res) => {
     catalogTotal = cat.total;
     catalogPage = need > 0 ? cat.medicines : [];
   }
+  if (search) res.set("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
   const curatedSlice = list.slice((page - 1) * limit, page * limit).map(publicMed);
   const total = list.length + catalogTotal;
   res.json({

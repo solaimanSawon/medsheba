@@ -651,13 +651,25 @@ async function viewHome() {
   document.querySelectorAll("[data-pop]").forEach((b) => (b.onclick = () => (location.hash = "#/search?q=" + encodeURIComponent(b.dataset.pop))));
   const input = document.getElementById("heroInput");
   const suggest = document.getElementById("suggest");
-  let timer;
+  let timer, suggestAbort = null;
   input.addEventListener("input", () => {
     clearTimeout(timer);
     timer = setTimeout(async () => {
       const q = input.value.trim();
       if (q.length < 2) { suggest.hidden = true; return; }
-      const { suggestions } = await api("/api/search/suggest?q=" + encodeURIComponent(q));
+      if (suggestAbort) suggestAbort.abort();
+      suggestAbort = new AbortController();
+      suggest.setAttribute("aria-busy", "true"); // keep previous results visible while loading
+      let suggestions;
+      try {
+        ({ suggestions } = await api("/api/search/suggest?q=" + encodeURIComponent(q), { signal: suggestAbort.signal }));
+      } catch (e) {
+        if (e && e.name === "AbortError") return;
+        suggest.removeAttribute("aria-busy");
+        return;
+      }
+      suggest.removeAttribute("aria-busy");
+      if (input.value.trim() !== q) return; // stale response
       if (!suggestions.length) { suggest.hidden = true; return; }
       const typeLabel = (ty) => t(ty === "Brand" ? "typeBrand" : ty === "Generic" ? "typeGeneric" : "typeManufacturer");
       suggest.innerHTML = suggestions.map((s) =>
@@ -668,7 +680,7 @@ async function viewHome() {
         else if (b.dataset.type === "Generic") location.hash = "#/generic/" + encodeURIComponent(b.dataset.label);
         else location.hash = "#/manufacturer/" + encodeURIComponent(b.dataset.label);
       }));
-    }, 180);
+    }, 250);
   });
   document.getElementById("heroSearch").onsubmit = (e) => {
     e.preventDefault();
