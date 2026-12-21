@@ -113,18 +113,26 @@ app.get("/api/search/suggest", wrap(async (req, res) => {
       const key = type + ":" + label;
       if (label.toLowerCase().includes(q) && !seen.has(key)) {
         seen.add(key);
-        out.push({ type, label, sub, medicineId: type === "Brand" ? m.id : null });
+        // Prefix matches rank first (typing "na" should surface Napa, not Fluconazole).
+        const rank = label.toLowerCase().startsWith(q) ? 0 : 2;
+        out.push({ type, label, sub, medicineId: type === "Brand" ? m.id : null, _rank: rank });
       }
     }
-    if (out.length >= 10) break;
   }
-  const merged = [...out];
+  out.sort((a, b) => a._rank - b._rank);
+  const prefix = out.filter((x) => x._rank === 0).map(({ _rank, ...rest }) => rest);
+  const contains = out.filter((x) => x._rank > 0).map(({ _rank, ...rest }) => rest);
+  const merged = [...prefix];
   const keys = new Set(merged.map((x) => x.type + ":" + x.label.toLowerCase()));
   for (const cs of catalogSuggestions) {
     const key = cs.type + ":" + cs.label.toLowerCase();
     if (!keys.has(key)) { keys.add(key); merged.push(cs); }
   }
-  res.set("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
+  for (const c of contains) {
+    const key = c.type + ":" + c.label.toLowerCase();
+    if (!keys.has(key)) { keys.add(key); merged.push(c); }
+  }
+  res.set("Cache-Control", "public, max-age=60, s-maxage=60, stale-while-revalidate=300");
   res.json({ suggestions: merged.slice(0, 10) });
 }));
 
@@ -162,7 +170,7 @@ app.get("/api/medicines", wrap(async (req, res) => {
     catalogTotal = cat.total;
     catalogPage = need > 0 ? cat.medicines : [];
   }
-  if (search) res.set("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
+  if (search) res.set("Cache-Control", "public, max-age=60, s-maxage=60, stale-while-revalidate=300");
   const curatedSlice = list.slice((page - 1) * limit, page * limit).map(publicMed);
   const total = list.length + catalogTotal;
   res.json({
