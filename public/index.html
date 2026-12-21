@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MedSheba — Bangladesh Medicine Guide</title>
+<meta name="description" content="MedSheba demo: search medicines by brand, generic or manufacturer, compare sample prices and explore drug classes in Bangladesh. Portfolio demo, not medical advice.">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#/">
+    <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 4v16M4 12h16"/></svg></span>
+    <span><strong>MedSheba</strong><small>Bangladesh medicine guide</small></span>
+  </a>
+  <nav class="main-nav" aria-label="Main">
+    <a href="#/">Home</a>
+    <a href="#/search">Medicines</a>
+    <a href="#/generics">Generics</a>
+    <a href="#/manufacturers">Manufacturers</a>
+    <a href="#/classes">Drug Classes</a>
+    <a href="#/favorites">Bookmarks</a>
+    <a href="#/about">About</a>
+  </nav>
+  <div class="top-actions">
+    <button id="themeBtn" class="icon-btn" title="Toggle dark mode" aria-label="Toggle dark mode">◐</button>
+    <a class="btn ghost small" href="#/admin">Admin</a>
+  </div>
+</header>
+
+<main id="app" class="wrap"><p class="muted center pad">Loading MedSheba…</p></main>
+
+<footer class="footer">
+  <div class="wrap foot-grid">
+    <div>
+      <strong>MedSheba</strong>
+      <p>Bangladesh medicine guide — a portfolio demo by Solaiman Sawon.</p>
+    </div>
+    <div>
+      <strong>Explore</strong>
+      <a href="#/search">All medicines</a>
+      <a href="#/generics">Generics</a>
+      <a href="#/manufacturers">Manufacturers</a>
+      <a href="#/classes">Drug classes</a>
+    </div>
+    <div class="disclaimer">
+      <strong>Disclaimer</strong>
+      <p>Demo portfolio project with sample data and sample prices. This is not medical advice and does not replace a doctor or pharmacist. Always consult a qualified healthcare professional before taking any medicine.</p>
+    </div>
+  </div>
+</footer>
+
+<div id="toast" class="toast" hidden></div>
+<script src="/app.js"></script>
+</body>
+</html>

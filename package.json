@@ -1,0 +1,14 @@
+{
+  "name": "medsheba",
+  "version": "1.0.0",
+  "description": "MedSheba - Bangladesh medicine guide demo: search brands and generics, compare sample prices, browse drug classes",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/api.test.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  },
+  "engines": { "node": ">=18" }
+}
