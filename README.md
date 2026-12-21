@@ -1,6 +1,6 @@
 # MedSheba — Bangladesh Medicine Guide
 
-**Live Demo:** <!-- LIVE-URL --> (link will be added after deployment)
+**Live Demo:** https://medsheba.vercel.app
 
 A medicine information website demo for Bangladesh, built as a portfolio project by Solaiman Sawon. Search medicines by brand, generic or manufacturer, browse drug classes, read dosage and safety information, and compare sample prices of the same generic.
 
