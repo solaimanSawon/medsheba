@@ -16,6 +16,7 @@ A bilingual (English / বাংলা) medicine information website demo for Ba
 - **Alternatives & price comparison** — every brand of the same generic, lowest sample price highlighted
 - **Generics / Manufacturers / Drug classes** — index and detail pages with price ranges
 - **Homepage feature sections** — Newly Launched Brands (by demo launch month), Health & Pharma Jobs (8 demo listings, search/filter, detail page), Featured Videos (6 health-awareness topics, styled play tiles, modal linking to a YouTube search), Featured News & Articles (6 original bilingual articles with reading pages), and International Health Days (18 WHO observance days, next one highlighted, month filter)
+- **Safe health tools (educational only)** — Symptom Guide (39 symptoms EN/BN/Banglish + voice input, follow-up questions, triage banner, possible causes with tests/specialist/home-care/medicine classes, emergency red flags), Lab Report Checker (manual entry, paste text, or upload report image/PDF with on-device OCR via Tesseract.js/PDF.js — file never leaves the browser; auto-detected values must be verified), Doctor & Hospital Finder (44 govt/private hospitals, division/district/specialty filters, near-me distance), Medicine Interaction Checker (24 rule-based interaction warnings + duplicate-ingredient warning), First Aid guide (8 topics, emergency 999), and Health Calculators (BMI, ideal weight, water intake, pregnancy due date). No diagnosis, no prescription, no dose/duration advice anywhere in these tools
 - **Bookmarks & recently viewed** — saved on the visitor's device (localStorage)
 - **Admin demo** — add/edit/delete medicines, jobs, articles and videos with an audit log; public browsing needs no login
 - **References page** — data sources with licenses and links, linked from footer and About
@@ -59,7 +60,7 @@ node scripts/import-bdmeddata.js path/to/data.json --dry-run
 
 - Node.js + Express API (no build step), `pg` for PostgreSQL
 - Vanilla JS single-page frontend, hash routing, Hind Siliguri for Bangla
-- Seed catalogue in `data.js` + monographs in `monograph-a.js`, `monograph-b.js`, `monograph-c.js`; homepage content seeds (jobs/videos/articles/health days) in `content.js`; store layer in `db.js`
+- Health-tool seed data and rules in `health.js` + `extras.js` (static, no DB tables needed). Seed catalogue in `data.js` + monographs in `monograph-a.js`, `monograph-b.js`, `monograph-c.js`; homepage content seeds (jobs/videos/articles/health days) in `content.js`; store layer in `db.js`
 - Vercel-ready: `api/index.js` exports the Express app, `vercel.json` rewrites all routes to it
 
 ## API
@@ -78,6 +79,10 @@ node scripts/import-bdmeddata.js path/to/data.json --dry-run
 - `GET /api/articles?category=`, `GET /api/articles/:id`
 - `GET /api/videos?category=`, `GET /api/videos/:id`
 - `GET /api/health-days?month=` — upcoming observance days with next highlighted
+- `GET /api/symptoms`, `POST /api/symptoms/analyze` — rule-based possible causes, follow-ups, triage, emergency flags
+- `GET /api/lab-tests`, `POST /api/report-check`, `POST /api/report-parse` — reference-range flagging and report-text parsing (OCR itself is client-side)
+- `GET /api/hospitals?division=&district=&type=&specialty=&search=&lat=&lng=`
+- `POST /api/interactions/check`, `GET /api/first-aid`, `POST /api/calculators`
 - Admin `POST/PUT/DELETE /api/jobs`, `/api/articles`, `/api/videos`
 - `POST /api/auth/login`, admin `POST/PUT/DELETE /api/medicines`, `GET /api/admin/audit`, `POST /api/admin/reset`
 

@@ -333,6 +333,163 @@ function setLang(next) {
 /* Bangla monograph field with English fallback */
 const bnOr = (m, bnKey, enVal) => (lang === "bn" && m && m.bn && m.bn[bnKey]) ? m.bn[bnKey] : enVal;
 
+/* ---------- Health tools i18n (safe, educational) ---------- */
+Object.assign(I18N.en, {
+  navSymptoms: "Symptom Guide", navReport: "Report Checker", navHospitals: "Hospitals",
+  navInteractions: "Interactions", navFirstAid: "First Aid", navCalculators: "Calculators",
+  healthTools: "Health tools", healthToolsSub: "Educational guides — not a diagnosis or prescription.",
+  symptomTitle: "Symptom Guide", symptomSub: "Pick or describe symptoms to see possible causes, tests a doctor may order, and which specialist to see.",
+  reportTitle: "Lab Report Checker", reportSub: "Enter or upload report values to understand them in plain language.",
+  hospitalsTitle: "Doctor & Hospital Finder", hospitalsSub: "Government and private hospitals by area and specialty (demo directory).",
+  interactionsTitle: "Medicine Interaction Checker", interactionsSub: "Check known interaction and duplicate-ingredient warnings between medicines.",
+  firstAidTitle: "First Aid Guide", firstAidSub: "General first-aid steps and when to rush to hospital. Emergency: 999.",
+  calculatorsTitle: "Health Calculators", calculatorsSub: "BMI, ideal weight range, water intake and pregnancy due date.",
+  safetyTitle: "Important safety note",
+  safetyText: "Educational information only — this is not a diagnosis or prescription and gives no dose or duration. Possible causes are not confirmed disease. Please see a registered doctor for confirmation and treatment.",
+  stepSymptoms: "1 · Symptoms", stepQuestions: "2 · Questions", stepResult: "3 · Result",
+  stepUpload: "1 · Upload / enter", stepReview: "2 · Review values", stepCheckResult: "3 · Result",
+  pickSymptoms: "Pick your symptoms", describeSymptoms: "Or describe in your own words (English / বাংলা / Banglish)",
+  describePh: "e.g. jor kashi matha betha, or fever and cough for 3 days…",
+  voiceInput: "🎙 Voice", voiceListening: "Listening… speak now", voiceUnsupported: "Voice input is not supported in this browser. Please type instead.",
+  ageGroup: "Age group", ageChild: "Child (under 12)", ageTeen: "Teen (12–17)", ageAdult: "Adult (18–59)", ageSenior: "Senior (60+)",
+  durationDays: "How many days?", severity: "Severity", sevMild: "Mild", sevModerate: "Moderate", sevSevere: "Severe",
+  flagPregnant: "Pregnant", flagChronic: "Long-term disease (diabetes, pressure, asthma…)",
+  analyzeBtn: "See possible causes", clearBtn: "Clear", backBtn: "← Back",
+  pickAtLeastOne: "Please pick at least one symptom or describe how you feel.",
+  followUpTitle: "A few questions to narrow it down", followUpSub: "Answer yes or no — this only refines the educational ranking.",
+  yes: "Yes", no: "No", seeResult: "See result", skipQuestions: "Skip questions",
+  emergencyTitle: "🚨 Emergency warning — go to hospital now or call 999",
+  triageTitle: "What to do next",
+  possibleCauses: "Possible causes (not a diagnosis)",
+  strengthStrong: "Stronger match", strengthModerate: "Moderate match", strengthPossible: "Possible match",
+  matchedSymptoms: "Matched symptoms", testsDoctorMay: "Tests a doctor may order",
+  seeSpecialist: "Which doctor to see", homeCare: "General home-care information",
+  medicineClasses: "Medicine classes generally used (information only — no dose)",
+  redFlags: "Warning signs — seek care urgently if:",
+  findHospitalSpecialty: "Find hospital for this specialty →",
+  uploadTitle: "Upload report picture or PDF",
+  uploadPrivacy: "🔒 Your file never leaves this browser. Text reading (OCR) happens on your device; nothing is uploaded to a server.",
+  dropHere: "Drag & drop report image/PDF here, or tap to choose",
+  fileLimits: "JPG/PNG/PDF, up to 10 MB. PDF: first 3 pages are read.",
+  readingFile: "Reading your report…", ocrProgress: "Reading text from image… {n}%",
+  extractedText: "Extracted text (you can edit)", parseBtn: "Detect values from text",
+  removeFile: "Remove file", fileTooBig: "File is larger than 10 MB. Please choose a smaller file.",
+  fileBadType: "Please choose a JPG, PNG or PDF file.",
+  ocrFailed: "Could not read text from this file. You can type values manually below — manual entry always works.",
+  cdnFailed: "The text-reading tool could not load (internet issue). Manual entry below still works.",
+  detectedValues: "Auto-detected: {n} value(s). Please verify every value against your original report before checking.",
+  noDetected: "No values could be auto-detected. Please enter values manually.",
+  autoDetected: "auto", manualEntry: "Enter values manually",
+  urineProtein: "Urine protein", urineSugar: "Urine sugar", heightCm: "Height (cm)", weightKg: "Weight (kg)",
+  checkReportBtn: "Check report", reportSummary: "{normal} normal · {abnormal} outside range · {critical} critical",
+  statusLow: "Low", statusNormal: "Normal", statusHigh: "High", statusCritical: "Critical — see doctor urgently",
+  refRange: "Reference range", nextSteps: "Possible next steps",
+  reportCaution: "Reference ranges vary by lab, age, sex and pregnancy. This is not a diagnosis — take the full report to a doctor.",
+  enterAtLeastOne: "Please enter at least one value.",
+  pasteReport: "Or paste report text here…",
+  allDivisions: "All divisions", allDistricts: "All districts", allTypes: "Govt + Private",
+  govt: "Government", privateH: "Private", allSpecialties: "All specialties",
+  searchHospital: "Search hospital or area…", nearMe: "📍 Near me", locating: "Finding your location…",
+  geoDenied: "Location permission was not given. Please filter by division/district instead.",
+  emergencyDept: "Emergency", kmAway: "{n} km away (approx.)",
+  hospitalNote: "Demo directory with factual hospital names and approximate areas. Verify address, services and emergency availability before going.",
+  noHospitals: "No hospital matched. Try another district or specialty.",
+  addMedicinePh: "Search brand or generic to add… e.g. Napa, Warfarin",
+  selectedMedicines: "Selected medicines", checkInteractionsBtn: "Check interactions",
+  pickTwo: "Please add at least two medicines.",
+  duplicateWarning: "Duplicate ingredient warning",
+  duplicateText: "These brands share the same generic ingredient ({generic}). Taking both together can mean double dose — ask a doctor or pharmacist.",
+  noWarnings: "No known interaction warning found in our rule list for this combination. This does not guarantee safety — always ask a doctor or pharmacist.",
+  severityHigh: "High severity", severityModerate: "Moderate", severityCaution: "Caution",
+  firstAidEmergency: "In an emergency call 999 (Bangladesh) or go to the nearest hospital.",
+  doSteps: "What to do", dontDo: "Do not do", whenHospital: "When to rush to hospital",
+  calcBmi: "BMI & ideal weight", calcWater: "Daily water intake (general)", calcDue: "Pregnancy due date",
+  lmpDate: "First day of last period (LMP)", calculate: "Calculate",
+  bmiResult: "Your BMI is {v} — {cat}", idealRange: "Healthy weight range for your height: {min}–{max} kg",
+  waterResult: "About {liters} litres a day (roughly {glasses} glasses of 250 ml). Needs vary with weather, work and illness.",
+  dueResult: "Estimated due date: {date} · about {weeks} week(s) pregnant now. Confirm with a doctor and ultrasound.",
+  calcInvalid: "Please enter valid values.",
+  openTool: "Open →",
+});
+Object.assign(I18N.bn, {
+  navSymptoms: "লক্ষণ নির্দেশিকা", navReport: "রিপোর্ট যাচাই", navHospitals: "হাসপাতাল",
+  navInteractions: "ইন্টারঅ্যাকশন", navFirstAid: "ফার্স্ট এইড", navCalculators: "ক্যালকুলেটর",
+  healthTools: "স্বাস্থ্য টুলস", healthToolsSub: "শিক্ষামূলক নির্দেশিকা — রোগ নির্ণয় বা প্রেসক্রিপশন নয়।",
+  symptomTitle: "লক্ষণ নির্দেশিকা", symptomSub: "লক্ষণ বেছে নিন বা লিখুন — সম্ভাব্য কারণ, চিকিৎসক যেসব পরীক্ষা দিতে পারেন এবং কোন বিশেষজ্ঞ দেখাবেন জানুন।",
+  reportTitle: "ল্যাব রিপোর্ট যাচাই", reportSub: "রিপোর্টের মান লিখুন বা আপলোড করুন, সহজ ভাষায় বুঝুন।",
+  hospitalsTitle: "ডাক্তার ও হাসপাতাল খুঁজুন", hospitalsSub: "এলাকা ও বিশেষত্ব অনুযায়ী সরকারি ও বেসরকারি হাসপাতাল (ডেমো তালিকা)।",
+  interactionsTitle: "ওষুধের ইন্টারঅ্যাকশন যাচাই", interactionsSub: "ওষুধের মধ্যে জানা প্রতিক্রিয়া ও একই উপাদান দুবার থাকার সতর্কতা দেখুন।",
+  firstAidTitle: "ফার্স্ট এইড নির্দেশিকা", firstAidSub: "সাধারণ প্রাথমিক চিকিৎসার ধাপ ও কখন হাসপাতালে ছুটবেন। জরুরি: ৯৯৯।",
+  calculatorsTitle: "স্বাস্থ্য ক্যালকুলেটর", calculatorsSub: "BMI, আদর্শ ওজনের পরিসর, পানি পান ও গর্ভাবস্থার সম্ভাব্য তারিখ।",
+  safetyTitle: "গুরুত্বপূর্ণ নিরাপত্তা নোট",
+  safetyText: "শুধু শিক্ষামূলক তথ্য — এটি রোগ নির্ণয় বা প্রেসক্রিপশন নয়, কোনো মাত্রা বা মেয়াদ দেওয়া হয় না। সম্ভাব্য কারণ মানেই নিশ্চিত রোগ নয়। নিশ্চিত হওয়া ও চিকিৎসার জন্য নিবন্ধিত চিকিৎসকের কাছে যান।",
+  stepSymptoms: "১ · লক্ষণ", stepQuestions: "২ · প্রশ্ন", stepResult: "৩ · ফলাফল",
+  stepUpload: "১ · আপলোড / লিখুন", stepReview: "২ · মান যাচাই", stepCheckResult: "৩ · ফলাফল",
+  pickSymptoms: "আপনার লক্ষণ বেছে নিন", describeSymptoms: "অথবা নিজের ভাষায় লিখুন (English / বাংলা / Banglish)",
+  describePh: "যেমন: jor kashi matha betha, অথবা ৩ দিন ধরে জ্বর ও কাশি…",
+  voiceInput: "🎙 ভয়েসে বলুন", voiceListening: "শুনছি… এখন বলুন", voiceUnsupported: "এই ব্রাউজারে ভয়েস সুবিধা নেই। অনুগ্রহ করে লিখুন।",
+  ageGroup: "বয়সের দল", ageChild: "শিশু (১২-এর নিচে)", ageTeen: "কিশোর (১২–১৭)", ageAdult: "প্রাপ্তবয়স্ক (১৮–৫৯)", ageSenior: "প্রবীণ (৬০+)",
+  durationDays: "কত দিন ধরে?", severity: "তীব্রতা", sevMild: "হালকা", sevModerate: "মাঝারি", sevSevere: "তীব্র",
+  flagPregnant: "গর্ভবতী", flagChronic: "দীর্ঘমেয়াদি রোগ (ডায়াবেটিস, প্রেসার, হাঁপানি…)",
+  analyzeBtn: "সম্ভাব্য কারণ দেখুন", clearBtn: "মুছুন", backBtn: "← পেছনে",
+  pickAtLeastOne: "অনুগ্রহ করে অন্তত একটি লক্ষণ বেছে নিন বা কেমন লাগছে লিখুন।",
+  followUpTitle: "আরও নির্দিষ্ট করতে কয়েকটি প্রশ্ন", followUpSub: "হ্যাঁ বা না উত্তর দিন — এতে শুধু শিক্ষামূলক তালিকা আরও নির্দিষ্ট হবে।",
+  yes: "হ্যাঁ", no: "না", seeResult: "ফলাফল দেখুন", skipQuestions: "প্রশ্ন এড়িয়ে যান",
+  emergencyTitle: "🚨 জরুরি সতর্কতা — এখনই হাসপাতালে যান বা ৯৯৯-এ কল করুন",
+  triageTitle: "এরপর কী করবেন",
+  possibleCauses: "সম্ভাব্য কারণ (রোগ নির্ণয় নয়)",
+  strengthStrong: "বেশি মিল", strengthModerate: "মাঝারি মিল", strengthPossible: "সম্ভাব্য মিল",
+  matchedSymptoms: "মিলে যাওয়া লক্ষণ", testsDoctorMay: "চিকিৎসক যেসব পরীক্ষা দিতে পারেন",
+  seeSpecialist: "কোন ডাক্তার দেখাবেন", homeCare: "বাসায় সাধারণ যত্নের তথ্য",
+  medicineClasses: "সাধারণত ব্যবহৃত ওষুধের শ্রেণি (শুধু তথ্য — মাত্রা নয়)",
+  redFlags: "সতর্ক লক্ষণ — থাকলে দ্রুত চিকিৎসা নিন:",
+  findHospitalSpecialty: "এই বিশেষত্বের হাসপাতাল খুঁজুন →",
+  uploadTitle: "রিপোর্টের ছবি বা PDF আপলোড করুন",
+  uploadPrivacy: "🔒 আপনার ফাইল এই ব্রাউজার ছেড়ে কোথাও যাবে না। লেখা পড়া (OCR) আপনার ডিভাইসেই হয়; সার্ভারে কিছু আপলোড হয় না।",
+  dropHere: "রিপোর্টের ছবি/PDF এখানে টেনে আনুন, বা চাপ দিয়ে বেছে নিন",
+  fileLimits: "JPG/PNG/PDF, সর্বোচ্চ ১০ MB। PDF-এর প্রথম ৩ পৃষ্ঠা পড়া হয়।",
+  readingFile: "রিপোর্ট পড়া হচ্ছে…", ocrProgress: "ছবি থেকে লেখা পড়া হচ্ছে… {n}%",
+  extractedText: "পড়া লেখা (সম্পাদনা করা যাবে)", parseBtn: "লেখা থেকে মান শনাক্ত করুন",
+  removeFile: "ফাইল সরান", fileTooBig: "ফাইল ১০ MB-এর বড়। ছোট ফাইল বেছে নিন।",
+  fileBadType: "অনুগ্রহ করে JPG, PNG বা PDF ফাইল বেছে নিন।",
+  ocrFailed: "এই ফাইল থেকে লেখা পড়া যায়নি। নিচে হাতে মান লিখতে পারবেন — হাতে লেখা সবসময় কাজ করে।",
+  cdnFailed: "লেখা পড়ার টুল লোড হয়নি (ইন্টারনেট সমস্যা)। নিচে হাতে মান লেখা যাবে।",
+  detectedValues: "স্বয়ংক্রিয়ভাবে শনাক্ত: {n}টি মান। যাচাইয়ের আগে প্রতিটি মান আসল রিপোর্টের সঙ্গে মিলিয়ে নিন।",
+  noDetected: "কোনো মান স্বয়ংক্রিয়ভাবে শনাক্ত হয়নি। অনুগ্রহ করে হাতে মান লিখুন।",
+  autoDetected: "স্বয়ংক্রিয়", manualEntry: "হাতে মান লিখুন",
+  urineProtein: "প্রস্রাবে প্রোটিন", urineSugar: "প্রস্রাবে চিনি", heightCm: "উচ্চতা (সেমি)", weightKg: "ওজন (কেজি)",
+  checkReportBtn: "রিপোর্ট যাচাই করুন", reportSummary: "{normal}টি স্বাভাবিক · {abnormal}টি সীমার বাইরে · {critical}টি সংকটজনক",
+  statusLow: "কম", statusNormal: "স্বাভাবিক", statusHigh: "বেশি", statusCritical: "সংকটজনক — দ্রুত ডাক্তার দেখান",
+  refRange: "স্বাভাবিক সীমা", nextSteps: "সম্ভাব্য পরবর্তী ধাপ",
+  reportCaution: "ল্যাব, বয়স, লিঙ্গ ও গর্ভাবস্থা অনুযায়ী স্বাভাবিক সীমা বদলায়। এটি রোগ নির্ণয় নয় — পুরো রিপোর্ট ডাক্তারকে দেখান।",
+  enterAtLeastOne: "অনুগ্রহ করে অন্তত একটি মান লিখুন।",
+  pasteReport: "অথবা রিপোর্টের লেখা এখানে বসান…",
+  allDivisions: "সব বিভাগ", allDistricts: "সব জেলা", allTypes: "সরকারি + বেসরকারি",
+  govt: "সরকারি", privateH: "বেসরকারি", allSpecialties: "সব বিশেষত্ব",
+  searchHospital: "হাসপাতাল বা এলাকা খুঁজুন…", nearMe: "📍 আমার কাছে", locating: "আপনার অবস্থান খোঁজা হচ্ছে…",
+  geoDenied: "অবস্থানের অনুমতি পাওয়া যায়নি। বিভাগ/জেলা দিয়ে ছাঁকুন।",
+  emergencyDept: "জরুরি বিভাগ", kmAway: "প্রায় {n} কিমি দূরে",
+  hospitalNote: "বাস্তব হাসপাতালের নাম ও আনুমানিক এলাকাসহ ডেমো তালিকা। যাওয়ার আগে ঠিকানা, সেবা ও জরুরি বিভাগ আছে কি না যাচাই করুন।",
+  noHospitals: "কোনো হাসপাতাল মেলেনি। অন্য জেলা বা বিশেষত্ব চেষ্টা করুন।",
+  addMedicinePh: "যোগ করতে ব্র্যান্ড বা জেনেরিক খুঁজুন… যেমন Napa, Warfarin",
+  selectedMedicines: "বেছে নেওয়া ওষুধ", checkInteractionsBtn: "ইন্টারঅ্যাকশন যাচাই করুন",
+  pickTwo: "অনুগ্রহ করে অন্তত দুটি ওষুধ যোগ করুন।",
+  duplicateWarning: "একই উপাদান দুবার থাকার সতর্কতা",
+  duplicateText: "এই ব্র্যান্ডগুলোতে একই জেনেরিক উপাদান ({generic}) আছে। একসঙ্গে খেলে দ্বিগুণ মাত্রা হতে পারে — ডাক্তার বা ফার্মাসিস্টকে জিজ্ঞেস করুন।",
+  noWarnings: "আমাদের নিয়মের তালিকায় এই সমন্বয়ে জানা কোনো সতর্কতা পাওয়া যায়নি। এতে নিরাপত্তা নিশ্চিত হয় না — সবসময় ডাক্তার বা ফার্মাসিস্টকে জিজ্ঞেস করুন।",
+  severityHigh: "বেশি গুরুতর", severityModerate: "মাঝারি", severityCaution: "সতর্কতা",
+  firstAidEmergency: "জরুরি অবস্থায় ৯৯৯ (বাংলাদেশ) কল করুন বা কাছের হাসপাতালে যান।",
+  doSteps: "যা করবেন", dontDo: "যা করবেন না", whenHospital: "কখন হাসপাতালে ছুটবেন",
+  calcBmi: "BMI ও আদর্শ ওজন", calcWater: "দৈনিক পানি পান (সাধারণ)", calcDue: "গর্ভাবস্থার সম্ভাব্য তারিখ",
+  lmpDate: "শেষ মাসিকের প্রথম দিন", calculate: "হিসাব করুন",
+  bmiResult: "আপনার BMI {v} — {cat}", idealRange: "আপনার উচ্চতার জন্য স্বাস্থ্যকর ওজনের পরিসর: {min}–{max} কেজি",
+  waterResult: "দিনে প্রায় {liters} লিটার (২৫০ মিলির প্রায় {glasses} গ্লাস)। আবহাওয়া, কাজ ও অসুস্থতা অনুযায়ী প্রয়োজন বদলায়।",
+  dueResult: "সম্ভাব্য প্রসবের তারিখ: {date} · এখন প্রায় {weeks} সপ্তাহের গর্ভাবস্থা। ডাক্তার ও আলট্রাসনোগ্রাম দিয়ে নিশ্চিত করুন।",
+  calcInvalid: "অনুগ্রহ করে সঠিক মান দিন।",
+  openTool: "খুলুন →",
+});
+
+
 async function api(path, opts) {
   const res = await fetch(path, opts);
   const data = await res.json().catch(() => ({}));
@@ -428,6 +585,15 @@ async function viewHome() {
     <div class="stat"><b>${stats.generics}</b><span>${esc(t("statGenerics"))}</span></div>
     <div class="stat"><b>${stats.manufacturers}</b><span>${esc(t("statManufacturers"))}</span></div>
     <div class="stat"><b>${stats.classes}</b><span>${esc(t("statClasses"))}</span></div>
+  </section>
+  <section class="section">
+    <div class="section-head"><div><h2>${esc(t("healthTools"))}</h2><p>${esc(t("healthToolsSub"))}</p></div></div>
+    <div class="grid">
+      ${[["#/symptoms","🩺","symptomTitle","symptomSub"],["#/report-checker","🧪","reportTitle","reportSub"],["#/hospitals","🏥","hospitalsTitle","hospitalsSub"],["#/interactions","⚠","interactionsTitle","interactionsSub"],["#/first-aid","⛑","firstAidTitle","firstAidSub"],["#/calculators","🧮","calculatorsTitle","calculatorsSub"]].map(([href,icon,title,sub]) => `
+      <article class="card med-card tool-card"><div class="tile" aria-hidden="true">${icon}</div>
+        <h3><a href="${href}">${esc(t(title))}</a></h3><p class="generic">${esc(t(sub))}</p>
+        <div class="card-actions"><a class="btn small" href="${href}">${esc(t("openTool"))}</a></div></article>`).join("")}
+    </div>
   </section>
   ${recent.length ? `<section class="section"><div class="section-head"><div><h2>${esc(t("recentlyViewed"))}</h2><p>${esc(t("recentSub"))}</p></div></div>
     <div class="grid">${recent.slice(0, 3).map((m) => medCard(m)).join("")}</div></section>` : ""}
@@ -1235,12 +1401,585 @@ function viewAdmin() {
   loadContent();
 }
 
+
+/* ---------- Safe health tools ---------- */
+const safetyBox = () => `<div class="notice safety"><strong>${esc(t("safetyTitle"))}:</strong> ${esc(t("safetyText"))}</div>`;
+const stepsBar = (labels, active) => `<div class="steps" aria-label="steps">${labels.map((s, i) =>
+  `<span class="step ${i === active ? "active" : i < active ? "done" : ""}">${esc(s)}</span>`).join('<span class="step-arrow">›</span>')}</div>`;
+const scrollToEl = (el) => { if (el) el.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" }); };
+const skeleton = (n = 3) => `<div class="grid">${Array.from({ length: n }, () => '<div class="card skeleton" aria-hidden="true"></div>').join("")}</div>`;
+
+async function viewSymptoms() {
+  const data = await api("/api/symptoms");
+  const selected = new Set();
+  const answers = {};
+  let stage = 0, lastResult = null;
+  const cats = [...new Set(data.symptoms.map((s) => s.categoryEn))];
+  const symName = (id) => { const s = data.symptoms.find((x) => x.id === id); return s ? L(s, "name") : id; };
+  app.innerHTML = `
+    <h1 class="page-title">${esc(t("symptomTitle"))}</h1>
+    <p class="muted">${esc(t("symptomSub"))}</p>
+    ${safetyBox()}
+    <div id="symSteps">${stepsBar([t("stepSymptoms"), t("stepQuestions"), t("stepResult")], 0)}</div>
+    <section class="card" id="symForm">
+      <h2 style="margin-top:0">${esc(t("pickSymptoms"))}</h2>
+      ${cats.map((cat) => `<h3 class="sym-cat">${esc(lang === "bn" ? (data.symptoms.find((s) => s.categoryEn === cat) || {}).categoryBn || cat : cat)}</h3>
+        <div class="chips">${data.symptoms.filter((s) => s.categoryEn === cat).map((s) =>
+          `<button type="button" class="chip sym-chip" data-sym="${esc(s.id)}" aria-pressed="false">${esc(L(s, "name"))}</button>`).join("")}</div>`).join("")}
+      <label class="field-label" for="symText">${esc(t("describeSymptoms"))}</label>
+      <div class="voice-row">
+        <textarea id="symText" rows="2" placeholder="${esc(t("describePh"))}"></textarea>
+        <button type="button" class="btn ghost-dark" id="voiceBtn">${esc(t("voiceInput"))}</button>
+      </div>
+      <p class="muted" id="voiceMsg" hidden></p>
+      <div class="form-grid" style="margin-top:14px">
+        <label class="field-label">${esc(t("ageGroup"))}
+          <select id="symAge"><option value="adult">${esc(t("ageAdult"))}</option><option value="child">${esc(t("ageChild"))}</option><option value="teen">${esc(t("ageTeen"))}</option><option value="senior">${esc(t("ageSenior"))}</option></select></label>
+        <label class="field-label">${esc(t("durationDays"))}
+          <input id="symDays" type="number" min="0" max="365" inputmode="numeric" placeholder="3"></label>
+        <label class="field-label">${esc(t("severity"))}
+          <select id="symSev"><option value="mild">${esc(t("sevMild"))}</option><option value="moderate" selected>${esc(t("sevModerate"))}</option><option value="severe">${esc(t("sevSevere"))}</option></select></label>
+        <div class="flag-row">
+          <label><input type="checkbox" id="flagPreg"> ${esc(t("flagPregnant"))}</label>
+          <label><input type="checkbox" id="flagChronic"> ${esc(t("flagChronic"))}</label>
+        </div>
+      </div>
+      <div class="sticky-actions">
+        <button type="button" class="btn" id="symAnalyze">${esc(t("analyzeBtn"))}</button>
+        <button type="button" class="btn ghost-dark" id="symClear">${esc(t("clearBtn"))}</button>
+      </div>
+      <p class="form-error" id="symError" hidden></p>
+    </section>
+    <section id="symFollow"></section>
+    <section id="symResult"></section>
+    ${disclaimer()}`;
+  const setStage = (n) => { stage = n; document.getElementById("symSteps").innerHTML = stepsBar([t("stepSymptoms"), t("stepQuestions"), t("stepResult")], n); };
+  app.querySelectorAll("[data-sym]").forEach((b) => b.onclick = () => {
+    const id = b.dataset.sym;
+    if (selected.has(id)) selected.delete(id); else selected.add(id);
+    b.classList.toggle("selected", selected.has(id));
+    b.setAttribute("aria-pressed", selected.has(id) ? "true" : "false");
+  });
+  document.getElementById("symClear").onclick = () => viewSymptoms();
+  const voiceBtn = document.getElementById("voiceBtn");
+  voiceBtn.onclick = () => {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const msg = document.getElementById("voiceMsg");
+    if (!SR) { msg.textContent = t("voiceUnsupported"); msg.hidden = false; return; }
+    const rec = new SR();
+    rec.lang = lang === "bn" ? "bn-BD" : "en-US";
+    rec.interimResults = false;
+    msg.textContent = t("voiceListening"); msg.hidden = false;
+    rec.onresult = (e) => {
+      const text = e.results[0][0].transcript;
+      const box = document.getElementById("symText");
+      box.value = (box.value ? box.value + " " : "") + text;
+      msg.hidden = true;
+    };
+    rec.onerror = () => { msg.textContent = t("voiceUnsupported"); };
+    rec.onend = () => { if (msg.textContent === t("voiceListening")) msg.hidden = true; };
+    try { rec.start(); } catch { msg.textContent = t("voiceUnsupported"); msg.hidden = false; }
+  };
+  async function analyze(withAnswers) {
+    const text = document.getElementById("symText").value.trim();
+    const err = document.getElementById("symError");
+    if (!selected.size && !text) { err.textContent = t("pickAtLeastOne"); err.hidden = false; return null; }
+    err.hidden = true;
+    const btn = document.getElementById("symAnalyze");
+    btn.disabled = true;
+    try {
+      return await api("/api/symptoms/analyze", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          symptoms: [...selected], text,
+          ageGroup: document.getElementById("symAge").value,
+          durationDays: Number(document.getElementById("symDays").value) || undefined,
+          severity: document.getElementById("symSev").value,
+          answers: withAnswers ? answers : {},
+          flags: { pregnant: document.getElementById("flagPreg").checked, chronic: document.getElementById("flagChronic").checked },
+        }),
+      });
+    } finally { btn.disabled = false; }
+  }
+  function renderResult(r) {
+    setStage(2);
+    const strengthLabel = (s) => t(s === "strong" ? "strengthStrong" : s === "moderate" ? "strengthModerate" : "strengthPossible");
+    const el = document.getElementById("symResult");
+    el.innerHTML = `
+      ${r.emergency ? `<div class="emergency-banner" role="alert"><strong>${esc(t("emergencyTitle"))}</strong>
+        <ul>${(lang === "bn" ? r.emergencyReasonsBn : r.emergencyReasonsEn).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
+      <div class="triage triage-${r.triage.level}"><strong>${esc(t("triageTitle"))}: ${esc(L(r.triage, "label"))}</strong>
+        <p>${esc(L(r.triage, "advice"))}</p></div>
+      ${safetyBox()}
+      <h2>${esc(t("possibleCauses"))}</h2>
+      <div class="grid two">${r.results.map((c) => `<article class="card med-card">
+        <span class="badge">${esc(strengthLabel(c.strength))}</span>
+        <h3>${esc(L(c, "name"))}</h3>
+        <p class="generic"><strong>${esc(t("matchedSymptoms"))}:</strong> ${c.matched.map((id) => esc(symName(id))).join(", ")}</p>
+        <p><strong>${esc(t("testsDoctorMay"))}:</strong></p>
+        <ul class="bullet-list">${c.tests.map((x) => `<li><strong>${esc(L(x, "name"))}</strong> — ${esc(L(x, "purpose"))}</li>`).join("")}</ul>
+        <p><strong>${esc(t("seeSpecialist"))}:</strong> ${esc(L(c, "specialist"))}</p>
+        <p><strong>${esc(t("homeCare"))}:</strong> ${esc(L(c, "home"))}</p>
+        <p><strong>${esc(t("medicineClasses"))}:</strong><br>
+          ${c.classes.map((cl) => `<a class="chip small-chip" href="#/class/${encodeURIComponent(cl)}">${esc(cl)}</a>`).join(" ")}</p>
+        <p><strong>${esc(t("redFlags"))}</strong></p>
+        <ul class="bullet-list">${(lang === "bn" ? c.redFlagsBn : c.redFlagsEn).map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+        <div class="card-actions"><a class="btn small" href="#/hospitals?specialty=${encodeURIComponent(c.specialty)}">${esc(t("findHospitalSpecialty"))}</a></div>
+      </article>`).join("")}</div>
+      <p class="muted">${esc(lang === "bn" ? r.disclaimer.bn : r.disclaimer.en)}</p>`;
+    scrollToEl(el);
+  }
+  document.getElementById("symAnalyze").onclick = async () => {
+    const r = await analyze(false);
+    if (!r) return;
+    lastResult = r;
+    const follow = document.getElementById("symFollow");
+    document.getElementById("symResult").innerHTML = "";
+    if (r.emergency || !r.followUpQuestions.length) { follow.innerHTML = ""; renderResult(r); return; }
+    setStage(1);
+    follow.innerHTML = `<section class="card">
+      <h2 style="margin-top:0">${esc(t("followUpTitle"))}</h2>
+      <p class="muted">${esc(t("followUpSub"))}</p>
+      ${r.followUpQuestions.map((q) => `<div class="follow-q"><p>${esc(L(q, "q"))}</p>
+        <div class="yn-row">
+          <button type="button" class="btn small ghost-dark" data-q="${esc(q.id)}" data-v="yes">${esc(t("yes"))}</button>
+          <button type="button" class="btn small ghost-dark" data-q="${esc(q.id)}" data-v="no">${esc(t("no"))}</button>
+        </div></div>`).join("")}
+      <div class="sticky-actions">
+        <button type="button" class="btn" id="followDone">${esc(t("seeResult"))}</button>
+        <button type="button" class="btn ghost-dark" id="followSkip">${esc(t("skipQuestions"))}</button>
+      </div></section>`;
+    follow.querySelectorAll("[data-q]").forEach((b) => b.onclick = () => {
+      answers[b.dataset.q] = b.dataset.v === "yes";
+      follow.querySelectorAll(`[data-q="${b.dataset.q}"]`).forEach((x) => x.classList.toggle("selected-btn", x === b));
+    });
+    document.getElementById("followSkip").onclick = () => { follow.innerHTML = ""; renderResult(lastResult); };
+    document.getElementById("followDone").onclick = async () => {
+      const r2 = await analyze(true);
+      follow.innerHTML = "";
+      if (r2) renderResult(r2);
+    };
+    scrollToEl(follow);
+  };
+}
+
+/* ---- Lab report checker with client-side OCR/PDF ---- */
+function loadScript(src) {
+  return new Promise((resolve, reject) => {
+    if (document.querySelector(`script[src="${src}"]`)) return resolve();
+    const s = document.createElement("script");
+    s.src = src; s.onload = resolve; s.onerror = reject;
+    document.head.appendChild(s);
+  });
+}
+async function ocrImage(source, onProgress) {
+  await loadScript("https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js");
+  const langs = lang === "bn" ? "eng+ben" : "eng";
+  try {
+    const { data } = await window.Tesseract.recognize(source, langs, {
+      logger: (m) => { if (m.status === "recognizing text" && onProgress) onProgress(Math.round(m.progress * 100)); },
+    });
+    return data.text || "";
+  } catch (e) {
+    if (langs !== "eng") {
+      const { data } = await window.Tesseract.recognize(source, "eng", {
+        logger: (m) => { if (m.status === "recognizing text" && onProgress) onProgress(Math.round(m.progress * 100)); },
+      });
+      return data.text || "";
+    }
+    throw e;
+  }
+}
+async function extractPdfText(file, onProgress) {
+  await loadScript("https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js");
+  window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
+  const buf = await file.arrayBuffer();
+  const pdf = await window.pdfjsLib.getDocument({ data: buf }).promise;
+  const pages = Math.min(3, pdf.numPages);
+  let text = "";
+  for (let i = 1; i <= pages; i++) {
+    const page = await pdf.getPage(i);
+    const tc = await page.getTextContent();
+    text += tc.items.map((it) => it.str).join(" ") + "\n";
+  }
+  if (text.trim().length >= 40) return text;
+  // Scanned PDF: render pages and OCR them on-device.
+  let ocrText = "";
+  for (let i = 1; i <= pages; i++) {
+    const page = await pdf.getPage(i);
+    const viewport = page.getViewport({ scale: 2 });
+    const canvas = document.createElement("canvas");
+    canvas.width = viewport.width; canvas.height = viewport.height;
+    await page.render({ canvasContext: canvas.getContext("2d"), viewport }).promise;
+    ocrText += await ocrImage(canvas, onProgress) + "\n";
+  }
+  return ocrText;
+}
+
+async function viewReportChecker() {
+  const data = await api("/api/lab-tests");
+  const detected = new Set();
+  app.innerHTML = `
+    <h1 class="page-title">${esc(t("reportTitle"))}</h1>
+    <p class="muted">${esc(t("reportSub"))}</p>
+    ${safetyBox()}
+    <div id="repSteps">${stepsBar([t("stepUpload"), t("stepReview"), t("stepCheckResult")], 0)}</div>
+    <section class="card">
+      <h2 style="margin-top:0">${esc(t("uploadTitle"))}</h2>
+      <p class="privacy-note">${esc(t("uploadPrivacy"))}</p>
+      <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="${esc(t("uploadTitle"))}">
+        <p><strong>${esc(t("dropHere"))}</strong></p>
+        <p class="muted">${esc(t("fileLimits"))}</p>
+        <input type="file" id="reportFile" accept="image/jpeg,image/png,.jpg,.jpeg,.png,application/pdf,.pdf" hidden>
+      </div>
+      <div id="filePreview"></div>
+      <div class="progress-wrap" id="ocrProgress" hidden><div class="progress-bar" id="ocrBar"></div><p class="muted" id="ocrLabel"></p></div>
+      <p class="form-error" id="fileError" hidden></p>
+      <label class="field-label" for="reportText">${esc(t("extractedText"))}</label>
+      <textarea id="reportText" rows="5" placeholder="${esc(t("pasteReport"))}"></textarea>
+      <div class="card-actions">
+        <button type="button" class="btn ghost-dark" id="parseBtn">${esc(t("parseBtn"))}</button>
+      </div>
+      <p class="muted" id="detectMsg" hidden></p>
+    </section>
+    <section class="card" style="margin-top:16px">
+      <h2 style="margin-top:0">${esc(t("manualEntry"))}</h2>
+      <div class="form-grid" id="labFields">
+        ${data.tests.map((x) => `<label class="field-label">${esc(L(x, "name"))} <small>(${esc(x.unit)} · ${x.low}–${x.high})</small>
+          <span class="input-wrap"><input type="number" step="any" inputmode="decimal" data-lab="${esc(x.key)}">
+          <span class="auto-badge" data-auto="${esc(x.key)}" hidden>${esc(t("autoDetected"))}</span></span></label>`).join("")}
+        <label class="field-label">${esc(t("urineProtein"))}
+          <select data-lab="urine_protein"><option value="">—</option><option>nil</option><option>trace</option><option>+</option><option>++</option><option>+++</option></select></label>
+        <label class="field-label">${esc(t("urineSugar"))}
+          <select data-lab="urine_sugar"><option value="">—</option><option>nil</option><option>trace</option><option>+</option><option>++</option><option>+++</option></select></label>
+        <label class="field-label">${esc(t("heightCm"))}<input type="number" step="any" inputmode="decimal" data-lab="height_cm"></label>
+        <label class="field-label">${esc(t("weightKg"))}<input type="number" step="any" inputmode="decimal" data-lab="weight_kg"></label>
+      </div>
+      <div class="sticky-actions">
+        <button type="button" class="btn" id="checkBtn">${esc(t("checkReportBtn"))}</button>
+        <button type="button" class="btn ghost-dark" id="repClear">${esc(t("clearBtn"))}</button>
+      </div>
+      <p class="form-error" id="repError" hidden></p>
+    </section>
+    <section id="repResult"></section>
+    ${disclaimer()}`;
+  const setStage = (n) => { document.getElementById("repSteps").innerHTML = stepsBar([t("stepUpload"), t("stepReview"), t("stepCheckResult")], n); };
+  const fileInput = document.getElementById("reportFile");
+  const drop = document.getElementById("dropzone");
+  const fileError = document.getElementById("fileError");
+  drop.onclick = () => fileInput.click();
+  drop.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileInput.click(); } };
+  ["dragover", "dragenter"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("dragging"); }));
+  ["dragleave", "drop"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove("dragging"); }));
+  drop.addEventListener("drop", (e) => { const f = e.dataTransfer.files && e.dataTransfer.files[0]; if (f) handleFile(f); });
+  fileInput.onchange = () => { if (fileInput.files[0]) handleFile(fileInput.files[0]); };
+  function showProgress(pct, label) {
+    const wrap = document.getElementById("ocrProgress");
+    wrap.hidden = false;
+    document.getElementById("ocrBar").style.width = (pct || 0) + "%";
+    document.getElementById("ocrLabel").textContent = label || t("readingFile");
+  }
+  function hideProgress() { document.getElementById("ocrProgress").hidden = true; }
+  async function handleFile(file) {
+    fileError.hidden = true;
+    const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
+    const isImg = /^image\/(jpeg|png)$/.test(file.type) || /\.(jpe?g|png)$/i.test(file.name);
+    if (!isPdf && !isImg) { fileError.textContent = t("fileBadType"); fileError.hidden = false; return; }
+    if (file.size > 10 * 1024 * 1024) { fileError.textContent = t("fileTooBig"); fileError.hidden = false; return; }
+    const preview = document.getElementById("filePreview");
+    const url = isImg ? URL.createObjectURL(file) : "";
+    preview.innerHTML = `<div class="file-chip">${url ? `<img src="${url}" alt="">` : "📄"}
+      <span>${esc(file.name)}</span>
+      <button type="button" class="btn small ghost-dark" id="removeFile">${esc(t("removeFile"))}</button></div>`;
+    document.getElementById("removeFile").onclick = () => {
+      preview.innerHTML = ""; fileInput.value = "";
+      if (url) URL.revokeObjectURL(url);
+    };
+    showProgress(5, t("readingFile"));
+    try {
+      const onP = (n) => showProgress(Math.max(5, n), t("ocrProgress", { n }));
+      const text = isPdf ? await extractPdfText(file, onP) : await ocrImage(file, onP);
+      hideProgress();
+      if (!text.trim()) throw new Error("empty");
+      document.getElementById("reportText").value = text.trim();
+      await parseAndPrefill();
+    } catch (e) {
+      hideProgress();
+      fileError.textContent = /load|script|network/i.test(String(e && e.message)) ? t("cdnFailed") : t("ocrFailed");
+      fileError.hidden = false;
+    }
+  }
+  async function parseAndPrefill() {
+    const text = document.getElementById("reportText").value.trim();
+    const msg = document.getElementById("detectMsg");
+    if (!text) { msg.textContent = t("noDetected"); msg.hidden = false; return; }
+    const parsed = await api("/api/report-parse", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }),
+    });
+    detected.clear();
+    for (const [key, value] of Object.entries(parsed.values || {})) {
+      const input = app.querySelector(`[data-lab="${key}"]`);
+      if (input) { input.value = value; detected.add(key); }
+    }
+    app.querySelectorAll("[data-auto]").forEach((b) => { b.hidden = !detected.has(b.dataset.auto); });
+    msg.textContent = detected.size ? t("detectedValues", { n: detected.size }) : t("noDetected");
+    msg.hidden = false;
+    setStage(1);
+    scrollToEl(document.getElementById("labFields"));
+  }
+  document.getElementById("parseBtn").onclick = parseAndPrefill;
+  document.getElementById("repClear").onclick = () => viewReportChecker();
+  document.getElementById("checkBtn").onclick = async () => {
+    const values = {};
+    app.querySelectorAll("[data-lab]").forEach((input) => {
+      const v = input.value.trim();
+      if (v !== "") values[input.dataset.lab] = input.tagName === "SELECT" ? v : Number(v);
+    });
+    const err = document.getElementById("repError");
+    if (!Object.keys(values).length) { err.textContent = t("enterAtLeastOne"); err.hidden = false; return; }
+    err.hidden = true;
+    const r = await api("/api/report-check", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ values }),
+    });
+    setStage(2);
+    const statusLabel = (s) => t(s === "low" ? "statusLow" : s === "high" ? "statusHigh" : s === "critical" ? "statusCritical" : "statusNormal");
+    const el = document.getElementById("repResult");
+    el.innerHTML = `
+      <div class="triage triage-${r.urgency >= 3 ? 3 : r.urgency === 2 ? 2 : r.summary.abnormal ? 1 : 0}">
+        <strong>${esc(t("reportSummary", r.summary))}</strong>
+        <p>${esc(t("reportCaution"))}</p></div>
+      ${safetyBox()}
+      <div class="grid two">${r.results.map((x) => `<article class="card med-card status-${x.status}">
+        <span class="badge status-badge-${x.status}">${esc(statusLabel(x.status))}</span>
+        ${detected.has(x.key) ? `<span class="badge">${esc(t("autoDetected"))}</span>` : ""}
+        <h3>${esc(L(x, "name"))}: ${esc(x.value)} ${esc(x.unit || "")}</h3>
+        ${x.low !== undefined && x.low !== null ? `<p class="generic">${esc(t("refRange"))}: ${x.low}–${x.high} ${esc(x.unit || "")}</p>` : ""}
+        <p>${esc(L(x, "explanation"))}</p>
+        <p><strong>${esc(t("seeSpecialist"))}:</strong> ${esc(L(x, "specialist"))}</p>
+        <p><strong>${esc(t("nextSteps"))}:</strong> ${esc(L(x, "next"))}</p>
+        ${x.specialty ? `<div class="card-actions"><a class="btn small" href="#/hospitals?specialty=${encodeURIComponent(x.specialty)}">${esc(t("findHospitalSpecialty"))}</a></div>` : ""}
+      </article>`).join("")}</div>
+      <p class="muted">${esc(lang === "bn" ? r.disclaimer.bn : r.disclaimer.en)}</p>`;
+    scrollToEl(el);
+  };
+}
+
+async function viewHospitals(params) {
+  let coords = null;
+  const state = { division: "", district: "", type: "", specialty: params.get("specialty") || "", search: "" };
+  app.innerHTML = `
+    <h1 class="page-title">${esc(t("hospitalsTitle"))}</h1>
+    <p class="muted">${esc(t("hospitalsSub"))}</p>
+    <div class="notice">${esc(t("hospitalNote"))}</div>
+    <form class="toolbar" id="hospFilters">
+      <input id="hospSearch" type="search" placeholder="${esc(t("searchHospital"))}" aria-label="${esc(t("searchHospital"))}">
+      <select id="hospDivision"><option value="">${esc(t("allDivisions"))}</option></select>
+      <select id="hospDistrict"><option value="">${esc(t("allDistricts"))}</option></select>
+      <select id="hospType"><option value="">${esc(t("allTypes"))}</option>
+        <option value="govt">${esc(t("govt"))}</option><option value="private">${esc(t("privateH"))}</option></select>
+      <select id="hospSpecialty"><option value="">${esc(t("allSpecialties"))}</option></select>
+      <button type="button" class="btn ghost-dark" id="nearBtn">${esc(t("nearMe"))}</button>
+    </form>
+    <p class="muted" id="geoMsg" hidden></p>
+    <p class="muted" id="hospCount"></p>
+    <div id="hospList">${skeleton()}</div>
+    ${disclaimer()}`;
+  let metaLoaded = false;
+  async function load() {
+    const qs = new URLSearchParams();
+    Object.entries(state).forEach(([k, v]) => { if (v) qs.set(k, v); });
+    if (coords) { qs.set("lat", coords.lat); qs.set("lng", coords.lng); }
+    const data = await api("/api/hospitals?" + qs.toString());
+    if (!metaLoaded) {
+      metaLoaded = true;
+      const divSel = document.getElementById("hospDivision");
+      data.divisions.forEach((d) => divSel.insertAdjacentHTML("beforeend", `<option>${esc(d)}</option>`));
+      const distSel = document.getElementById("hospDistrict");
+      data.districts.forEach((d) => distSel.insertAdjacentHTML("beforeend", `<option>${esc(d)}</option>`));
+      const specSel = document.getElementById("hospSpecialty");
+      data.specialties.forEach((s) => specSel.insertAdjacentHTML("beforeend",
+        `<option value="${esc(s.key)}" ${state.specialty === s.key ? "selected" : ""}>${esc(L(s, "name"))}</option>`));
+    }
+    const specName = (key) => { const s = data.specialties.find((x) => x.key === key); return s ? L(s, "name") : key; };
+    document.getElementById("hospCount").textContent = t("foundCount", { n: data.total }).replace(/medicine\(s\)|ওষুধ/, lang === "bn" ? "হাসপাতাল" : "hospital(s)");
+    document.getElementById("hospList").innerHTML = data.hospitals.length
+      ? `<div class="grid">${data.hospitals.map((h) => `<article class="card med-card">
+          <span class="badge">${esc(h.type === "govt" ? t("govt") : t("privateH"))}</span>
+          ${h.emergency ? `<span class="badge cheapest">${esc(t("emergencyDept"))}</span>` : ""}
+          <h3>${esc(L(h, "name"))}</h3>
+          <p class="generic">${esc(L(h, "area"))} · ${esc(h.district)}, ${esc(h.division)}</p>
+          ${h.distanceKm !== undefined && h.distanceKm !== null ? `<p class="generic">📍 ${esc(t("kmAway", { n: h.distanceKm }))}</p>` : ""}
+          <p>${h.specialties.slice(0, 6).map((s) => `<span class="chip small-chip">${esc(specName(s))}</span>`).join(" ")}</p>
+        </article>`).join("")}</div>`
+      : `<div class="card empty">${esc(t("noHospitals"))}</div>`;
+  }
+  let debounce;
+  document.getElementById("hospSearch").addEventListener("input", (e) => {
+    clearTimeout(debounce);
+    debounce = setTimeout(() => { state.search = e.target.value.trim(); load(); }, 250);
+  });
+  [["hospDivision", "division"], ["hospDistrict", "district"], ["hospType", "type"], ["hospSpecialty", "specialty"]]
+    .forEach(([id, key]) => { document.getElementById(id).onchange = (e) => { state[key] = e.target.value; load(); }; });
+  document.getElementById("nearBtn").onclick = () => {
+    const msg = document.getElementById("geoMsg");
+    if (!navigator.geolocation) { msg.textContent = t("geoDenied"); msg.hidden = false; return; }
+    msg.textContent = t("locating"); msg.hidden = false;
+    navigator.geolocation.getCurrentPosition(
+      (pos) => { coords = { lat: pos.coords.latitude, lng: pos.coords.longitude }; msg.hidden = true; load(); },
+      () => { msg.textContent = t("geoDenied"); msg.hidden = false; },
+      { timeout: 8000 }
+    );
+  };
+  await load();
+}
+
+async function viewInteractions() {
+  const selected = [];
+  app.innerHTML = `
+    <h1 class="page-title">${esc(t("interactionsTitle"))}</h1>
+    <p class="muted">${esc(t("interactionsSub"))}</p>
+    ${safetyBox()}
+    <section class="card">
+      <div class="search-box" style="max-width:none">
+        <input id="intSearch" type="search" class="big-input" placeholder="${esc(t("addMedicinePh"))}" autocomplete="off">
+        <div class="suggest" id="intSuggest" hidden></div>
+      </div>
+      <h3>${esc(t("selectedMedicines"))}</h3>
+      <div class="chips" id="intSelected"></div>
+      <div class="sticky-actions">
+        <button type="button" class="btn" id="intCheck">${esc(t("checkInteractionsBtn"))}</button>
+        <button type="button" class="btn ghost-dark" id="intClear">${esc(t("clearBtn"))}</button>
+      </div>
+      <p class="form-error" id="intError" hidden></p>
+    </section>
+    <section id="intResult"></section>
+    ${disclaimer()}`;
+  const renderSelected = () => {
+    document.getElementById("intSelected").innerHTML = selected.map((m, i) =>
+      `<span class="chip selected-chip">${esc(m.brand)} <small>${esc(m.generic)}</small>
+       <button type="button" data-remove="${i}" aria-label="Remove ${esc(m.brand)}">×</button></span>`).join("");
+    app.querySelectorAll("[data-remove]").forEach((b) => b.onclick = () => { selected.splice(Number(b.dataset.remove), 1); renderSelected(); });
+  };
+  const input = document.getElementById("intSearch");
+  const suggest = document.getElementById("intSuggest");
+  let timer;
+  input.addEventListener("input", () => {
+    clearTimeout(timer);
+    timer = setTimeout(async () => {
+      const q = input.value.trim();
+      if (q.length < 2) { suggest.hidden = true; return; }
+      const data = await api("/api/medicines?search=" + encodeURIComponent(q) + "&limit=8");
+      // Also allow free-text generics not in catalogue (e.g. Warfarin, Alcohol).
+      const free = { id: "free-" + q.toLowerCase(), brand: q, generic: q, drugClass: "" };
+      const items = [...data.medicines, free];
+      suggest.innerHTML = items.map((m, i) =>
+        `<button data-i="${i}"><span>${esc(m.brand)} <small>${esc(m.generic)} ${esc(m.strength || "")}</small></span><small>+</small></button>`).join("");
+      suggest.hidden = false;
+      suggest.querySelectorAll("button").forEach((b) => b.onclick = () => {
+        const m = items[Number(b.dataset.i)];
+        if (!selected.some((x) => x.id === m.id)) selected.push({ id: m.id, brand: m.brand, generic: m.generic, drugClass: m.drugClass || "" });
+        input.value = ""; suggest.hidden = true; renderSelected();
+      });
+    }, 220);
+  });
+  document.getElementById("intClear").onclick = () => { selected.length = 0; renderSelected(); document.getElementById("intResult").innerHTML = ""; };
+  document.getElementById("intCheck").onclick = async () => {
+    const err = document.getElementById("intError");
+    if (selected.length < 2) { err.textContent = t("pickTwo"); err.hidden = false; return; }
+    err.hidden = true;
+    const r = await api("/api/interactions/check", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items: selected }),
+    });
+    const sevLabel = (s) => t(s === "high" ? "severityHigh" : s === "moderate" ? "severityModerate" : "severityCaution");
+    const el = document.getElementById("intResult");
+    el.innerHTML = `
+      ${r.duplicates.map((d) => `<div class="emergency-banner warn-banner" role="alert">
+        <strong>⚠ ${esc(t("duplicateWarning"))}: ${esc(d.brands.join(" + "))}</strong>
+        <p>${esc(t("duplicateText", { generic: d.generic }))}</p></div>`).join("")}
+      ${r.warnings.length ? `<div class="grid two">${r.warnings.map((w) => `<article class="card med-card status-${w.severity === "high" ? "critical" : w.severity === "moderate" ? "high" : "low"}">
+        <span class="badge">${esc(sevLabel(w.severity))}</span>
+        <h3>${esc(L(w, "title"))}</h3>
+        <p class="generic">${esc((w.pair || []).join(" + "))}</p>
+        <p>${esc(L(w, "info"))}</p>
+        <p><strong>${esc(L(w, "advice"))}</strong></p>
+      </article>`).join("")}</div>`
+      : `<div class="notice">${esc(t("noWarnings"))}</div>`}
+      ${safetyBox()}
+      <p class="muted">${esc(lang === "bn" ? r.disclaimer.bn : r.disclaimer.en)}</p>`;
+    scrollToEl(el);
+  };
+}
+
+async function viewFirstAid() {
+  const data = await api("/api/first-aid");
+  app.innerHTML = `
+    <h1 class="page-title">${esc(t("firstAidTitle"))}</h1>
+    <p class="muted">${esc(t("firstAidSub"))}</p>
+    <div class="emergency-banner" role="alert"><strong>🚨 ${esc(t("firstAidEmergency"))}</strong></div>
+    <div class="grid two">${data.topics.map((x) => `<article class="card med-card">
+      <h3>${esc(x.icon || "⛑")} ${esc(L(x, "title"))}</h3>
+      <p><strong>${esc(t("doSteps"))}:</strong></p>
+      <ol class="bullet-list">${(lang === "bn" ? x.stepsBn : x.stepsEn).map((s) => `<li>${esc(s)}</li>`).join("")}</ol>
+      <p><strong>${esc(t("dontDo"))}:</strong></p>
+      <ul class="bullet-list">${(lang === "bn" ? x.dontBn : x.dontEn).map((s) => `<li>${esc(s)}</li>`).join("")}</ul>
+      <p><strong>${esc(t("whenHospital"))}:</strong> ${esc(L(x, "hospital"))}</p>
+    </article>`).join("")}</div>
+    ${safetyBox()}${disclaimer()}`;
+}
+
+function viewCalculators() {
+  app.innerHTML = `
+    <h1 class="page-title">${esc(t("calculatorsTitle"))}</h1>
+    <p class="muted">${esc(t("calculatorsSub"))}</p>
+    ${safetyBox()}
+    <div class="grid two">
+      <section class="card">
+        <h2 style="margin-top:0">${esc(t("calcBmi"))} · ${esc(t("calcWater"))}</h2>
+        <div class="form-grid">
+          <label class="field-label">${esc(t("heightCm"))}<input id="calcHeight" type="number" step="any" inputmode="decimal" placeholder="170"></label>
+          <label class="field-label">${esc(t("weightKg"))}<input id="calcWeight" type="number" step="any" inputmode="decimal" placeholder="65"></label>
+        </div>
+        <div class="card-actions"><button type="button" class="btn" id="calcBtn">${esc(t("calculate"))}</button></div>
+        <div id="calcOut"></div>
+      </section>
+      <section class="card">
+        <h2 style="margin-top:0">${esc(t("calcDue"))}</h2>
+        <label class="field-label">${esc(t("lmpDate"))}<input id="calcLmp" type="date"></label>
+        <div class="card-actions"><button type="button" class="btn" id="dueBtn">${esc(t("calculate"))}</button></div>
+        <div id="dueOut"></div>
+      </section>
+    </div>
+    ${disclaimer()}`;
+  document.getElementById("calcBtn").onclick = async () => {
+    const r = await api("/api/calculators", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ heightCm: Number(document.getElementById("calcHeight").value), weightKg: Number(document.getElementById("calcWeight").value) }),
+    });
+    const out = document.getElementById("calcOut");
+    if (!r.bmi) { out.innerHTML = `<p class="form-error">${esc(t("calcInvalid"))}</p>`; return; }
+    out.innerHTML = `<p><strong>${esc(t("bmiResult", { v: r.bmi.value, cat: L(r.bmi, "category") }))}</strong></p>
+      ${r.idealWeight ? `<p>${esc(t("idealRange", { min: r.idealWeight.minKg, max: r.idealWeight.maxKg }))}</p>` : ""}
+      ${r.waterIntake ? `<p>${esc(t("waterResult", { liters: r.waterIntake.liters, glasses: r.waterIntake.glasses }))}</p>` : ""}`;
+  };
+  document.getElementById("dueBtn").onclick = async () => {
+    const lmp = document.getElementById("calcLmp").value;
+    const r = await api("/api/calculators", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lmp }),
+    });
+    const out = document.getElementById("dueOut");
+    if (!r.dueDate) { out.innerHTML = `<p class="form-error">${esc(t("calcInvalid"))}</p>`; return; }
+    out.innerHTML = `<p><strong>${esc(t("dueResult", { date: fmtDate(r.dueDate.dueISO), weeks: r.dueDate.weeksPregnant }))}</strong></p>`;
+  };
+}
+
+
 async function router() {
   const hash = location.hash.slice(1) || "/";
   const [pathPart, queryPart] = hash.split("?");
   const parts = pathPart.split("/").filter(Boolean).map(decodeURIComponent);
   const params = new URLSearchParams(queryPart || "");
   window.scrollTo(0, 0);
+  app.classList.remove("view-in"); void app.offsetWidth; app.classList.add("view-in");
   try {
     if (!parts.length) return await viewHome();
     if (parts[0] === "search") return await viewSearch(params);
@@ -1259,6 +1998,12 @@ async function router() {
     if (parts[0] === "articles") return await viewArticles();
     if (parts[0] === "article") return await viewArticle(parts[1]);
     if (parts[0] === "health-days") return await viewHealthDays();
+    if (parts[0] === "symptoms") return await viewSymptoms();
+    if (parts[0] === "report-checker") return await viewReportChecker();
+    if (parts[0] === "hospitals") return await viewHospitals(params);
+    if (parts[0] === "interactions") return await viewInteractions();
+    if (parts[0] === "first-aid") return await viewFirstAid();
+    if (parts[0] === "calculators") return viewCalculators();
     if (parts[0] === "favorites") return viewFavorites();
     if (parts[0] === "about") return await viewAbout();
     if (parts[0] === "references") return viewReferences();

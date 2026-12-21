@@ -4,6 +4,8 @@ const crypto = require("crypto");
 const { CLASSES, buildMedicines, slug } = require("./data");
 const { createStore } = require("./db");
 const { buildJobs, buildVideos, buildArticles, HEALTH_DAYS } = require("./content");
+const health = require("./health");
+const extras = require("./extras");
 
 const app = express();
 app.use(express.json({ limit: "256kb" }));
@@ -320,6 +322,83 @@ app.get("/api/health-days", (req, res) => {
   const month = parseInt(req.query.month || "", 10);
   const list = month >= 1 && month <= 12 ? days.filter((d) => d.month === month) : days;
   res.json({ total: list.length, healthDays: list, next: days[0] || null });
+});
+
+// ---- Safe health tools: educational only, no diagnosis/prescription ----
+// Symptom guide, lab report checker and hospital finder use static rule-based
+// seed data (health.js / extras.js); no database tables are needed.
+const HEALTH_DISCLAIMER = {
+  en: "Educational information only. This is not a diagnosis or prescription. Please see a registered doctor for confirmation and treatment.",
+  bn: "শুধু শিক্ষামূলক তথ্য। এটি রোগ নির্ণয় বা প্রেসক্রিপশন নয়। নিশ্চিত হওয়া ও চিকিৎসার জন্য নিবন্ধিত চিকিৎসকের কাছে যান।",
+};
+app.get("/api/symptoms", (req, res) => {
+  res.json({ total: health.SYMPTOMS.length, symptoms: health.SYMPTOMS, conditions: health.CONDITIONS.length, disclaimer: HEALTH_DISCLAIMER });
+});
+app.post("/api/symptoms/analyze", (req, res) => {
+  const body = req.body || {};
+  const result = health.analyzeSymptoms({
+    symptoms: Array.isArray(body.symptoms) ? body.symptoms.slice(0, 40) : [],
+    text: String(body.text || "").slice(0, 2000),
+    ageGroup: body.ageGroup, durationDays: body.durationDays, severity: body.severity,
+    answers: body.answers && typeof body.answers === "object" ? body.answers : {},
+    flags: body.flags && typeof body.flags === "object" ? body.flags : {},
+  });
+  res.json({ ...result, disclaimer: HEALTH_DISCLAIMER });
+});
+app.get("/api/lab-tests", (req, res) => {
+  res.json({ total: health.LAB_TESTS.length, tests: health.LAB_TESTS, disclaimer: HEALTH_DISCLAIMER });
+});
+app.post("/api/report-check", (req, res) => {
+  const body = req.body || {};
+  const values = body.values && typeof body.values === "object" ? { ...body.values } : {};
+  let detected = [];
+  if (body.text) {
+    const parsed = health.parseReportText(String(body.text).slice(0, 20000));
+    detected = parsed.detected;
+    for (const [k, v] of Object.entries(parsed.values)) if (values[k] === undefined) values[k] = v;
+  }
+  res.json({ ...health.checkReport(values), detected, values, disclaimer: HEALTH_DISCLAIMER });
+});
+app.post("/api/report-parse", (req, res) => {
+  const parsed = health.parseReportText(String((req.body || {}).text || "").slice(0, 20000));
+  res.json({ ...parsed, disclaimer: HEALTH_DISCLAIMER });
+});
+app.get("/api/hospitals", (req, res) => {
+  const list = health.filterHospitals({
+    division: req.query.division, district: req.query.district, type: req.query.type,
+    specialty: req.query.specialty, search: req.query.search,
+    lat: req.query.lat ? Number(req.query.lat) : undefined,
+    lng: req.query.lng ? Number(req.query.lng) : undefined,
+  });
+  res.json({
+    total: list.length, hospitals: list, specialties: health.SPECIALTIES,
+    divisions: [...new Set(health.HOSPITALS.map((h) => h.division))].sort(),
+    districts: [...new Set(health.HOSPITALS.map((h) => h.district))].sort(),
+    note: { en: "Demo directory with factual hospital names and approximate areas. Verify address, services and emergency availability before going.", bn: "বাস্তব হাসপাতালের নাম ও আনুমানিক এলাকাসহ ডেমো তালিকা। যাওয়ার আগে ঠিকানা, সেবা ও জরুরি বিভাগ আছে কি না যাচাই করুন।" },
+  });
+});
+app.post("/api/interactions/check", wrap(async (req, res) => {
+  const body = req.body || {};
+  let items = Array.isArray(body.items) ? body.items.slice(0, 12) : [];
+  if (Array.isArray(body.medicineIds) && body.medicineIds.length) {
+    const medicines = await store.listMedicines();
+    items = body.medicineIds.map((id) => medicines.find((m) => m.id === id)).filter(Boolean)
+      .map((m) => ({ id: m.id, brand: m.brand, generic: m.generic, drugClass: m.drugClass }));
+  }
+  res.json({ items, ...extras.checkInteractions(items), disclaimer: HEALTH_DISCLAIMER });
+}));
+app.get("/api/first-aid", (req, res) => {
+  res.json({ total: extras.FIRST_AID.length, topics: extras.FIRST_AID, emergencyNumber: "999", disclaimer: HEALTH_DISCLAIMER });
+});
+app.post("/api/calculators", (req, res) => {
+  const b = req.body || {};
+  res.json({
+    bmi: extras.calculators.bmi(Number(b.weightKg), Number(b.heightCm)),
+    idealWeight: extras.calculators.idealWeight(Number(b.heightCm)),
+    waterIntake: extras.calculators.waterIntake(Number(b.weightKg)),
+    dueDate: b.lmp ? extras.calculators.dueDate(String(b.lmp)) : null,
+    disclaimer: HEALTH_DISCLAIMER,
+  });
 });
 
 app.post("/api/auth/login", (req, res) => {

@@ -189,6 +189,117 @@ async function main() {
     res = await fetch(base + "/api/jobs/" + createdJob.job.id, { method: "DELETE", headers: auth });
     check("admin job delete", () => assert.strictEqual(res.status, 200));
 
+
+    // ---- Safe health tools ----
+    r = await get("/api/symptoms");
+    check("symptoms list bilingual", () => {
+      assert.ok(r.body.total >= 30);
+      assert.ok(r.body.symptoms.every((x) => x.nameEn && x.nameBn && x.keywords.length));
+    });
+    res = await fetch(base + "/api/symptoms/analyze", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: "jor kashi matha betha", durationDays: 2 }) });
+    let sym = await res.json();
+    check("symptom banglish scoring + follow-ups + triage", () => {
+      assert.ok(sym.matchedSymptoms.includes("fever") && sym.matchedSymptoms.includes("cough"));
+      assert.ok(sym.results.length >= 1 && sym.results[0].tests.length && sym.results[0].specialty);
+      assert.ok(sym.followUpQuestions.length >= 1 && sym.followUpQuestions.length <= 6);
+      assert.ok(sym.triage && sym.triage.level >= 0 && sym.disclaimer.en.includes("not a diagnosis"));
+      assert.ok(!JSON.stringify(sym.results).includes("%"));
+    });
+    res = await fetch(base + "/api/symptoms/analyze", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ symptoms: ["chest_pain", "breathlessness", "sweating_cold"], severity: "severe" }) });
+    sym = await res.json();
+    check("symptom emergency red flag", () => {
+      assert.strictEqual(sym.emergency, true);
+      assert.strictEqual(sym.triage.level, 3);
+      assert.ok(sym.emergencyReasonsBn.length);
+    });
+    res = await fetch(base + "/api/symptoms/analyze", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ symptoms: ["abdominal_pain", "vomiting", "fever"], severity: "severe", answers: {} }) });
+    sym = await res.json();
+    check("symptom urgent triage appendicitis pattern", () => assert.ok(sym.triage.level >= 2));
+
+    r = await get("/api/lab-tests");
+    check("lab tests ranges bilingual", () => {
+      assert.ok(r.body.total >= 18);
+      assert.ok(r.body.tests.every((x) => x.nameBn && x.low !== undefined && x.high !== undefined));
+    });
+    res = await fetch(base + "/api/report-parse", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: "Hb 11.2 g/dl\nPlatelet Count 1,50,000\nFasting Blood Sugar 126 mg/dl\nS. Creatinine 1.1 mg/dl\nALT (SGPT) 45 U/L\nBP 140/90\nWBC 11,O00" }) });
+    let parsed = await res.json();
+    check("report parser BD formats + unit conversion", () => {
+      assert.strictEqual(parsed.values.hemoglobin, 11.2);
+      assert.strictEqual(parsed.values.platelet, 150);
+      assert.strictEqual(parsed.values.fbs, 7);
+      assert.strictEqual(parsed.values.creatinine, 1.1);
+      assert.strictEqual(parsed.values.alt, 45);
+      assert.strictEqual(parsed.values.systolic, 140);
+      assert.strictEqual(parsed.values.wbc, 11);
+    });
+    res = await fetch(base + "/api/report-parse", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: "Platelet 1.5 lakh, Temp 101 F, HbA1c 7.2%" }) });
+    parsed = await res.json();
+    check("report parser lakh + fahrenheit", () => {
+      assert.strictEqual(parsed.values.platelet, 150);
+      assert.ok(Math.abs(parsed.values.temperature - 38.3) < 0.2);
+      assert.strictEqual(parsed.values.hba1c, 7.2);
+    });
+    res = await fetch(base + "/api/report-check", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ values: { hemoglobin: 10, platelet: 60, urine_protein: "++", height_cm: 170, weight_kg: 80 } }) });
+    let rep = await res.json();
+    check("report checker flags + bmi + summary", () => {
+      const hb = rep.results.find((x) => x.key === "hemoglobin");
+      assert.strictEqual(hb.status, "low");
+      assert.ok(rep.results.some((x) => x.key === "bmi"));
+      assert.ok(rep.summary.abnormal >= 2 && rep.disclaimer.bn.length);
+    });
+
+    r = await get("/api/hospitals?type=govt&specialty=cardiology");
+    check("hospital filter govt+specialty", () => {
+      assert.ok(r.body.total >= 3);
+      assert.ok(r.body.hospitals.every((h) => h.type === "govt" && h.specialties.includes("cardiology")));
+      assert.ok(r.body.specialties.length >= 12);
+    });
+    r = await get("/api/hospitals?lat=23.81&lng=90.41");
+    check("hospital near-me distance sort", () => {
+      assert.ok(r.body.hospitals[0].distanceKm <= r.body.hospitals[1].distanceKm);
+    });
+
+    res = await fetch(base + "/api/interactions/check", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ items: [
+        { brand: "Napa", generic: "Paracetamol" },
+        { brand: "Napa Extra", generic: "Paracetamol + Caffeine" },
+        { brand: "Warfarin", generic: "Warfarin" },
+        { brand: "Ibuprofen", generic: "Ibuprofen" },
+      ] }) });
+    let inter = await res.json();
+    check("interaction + duplicate ingredient warning", () => {
+      assert.ok(inter.warnings.some((w) => w.id === "warfarin-nsaid"));
+      assert.ok(inter.duplicates.some((d) => d.generic.toLowerCase().includes("paracetamol")));
+    });
+    r = await get("/api/first-aid");
+    check("first aid topics bilingual + 999", () => {
+      assert.ok(r.body.total >= 8 && r.body.emergencyNumber === "999");
+      assert.ok(r.body.topics.every((x) => x.stepsBn.length >= 5 && x.hospitalBn));
+    });
+    res = await fetch(base + "/api/calculators", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ heightCm: 170, weightKg: 70, lmp: new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10) }) });
+    let calc = await res.json();
+    check("calculators bmi/water/due date", () => {
+      assert.strictEqual(calc.bmi.value, 24.2);
+      assert.ok(calc.idealWeight.minKg < calc.idealWeight.maxKg);
+      assert.ok(calc.waterIntake.liters > 0);
+      assert.ok(calc.dueDate.dueISO > new Date().toISOString().slice(0, 10) && calc.dueDate.weeksPregnant >= 4);
+    });
+    check("health tools frontend + OCR privacy", () => {
+      for (const text of ["Symptom Guide", "লক্ষণ নির্দেশিকা", "Lab Report Checker", "রিপোর্ট যাচাই",
+        "Hospital Finder", "হাসপাতাল", "Interaction Checker", "First Aid", "ফার্স্ট এইড",
+        "never leaves this browser", "ব্রাউজার ছেড়ে", "tesseract", "pdfjs", "SpeechRecognition"]) {
+        assert.ok(appJs.toLowerCase().includes(text.toLowerCase()), text);
+      }
+      assert.ok(indexHtml.includes("#/symptoms") && indexHtml.includes("#/report-checker") && indexHtml.includes("#/hospitals"));
+    });
+
     check("homepage feature sections in frontend", () => {
       for (const text of ["Newly Launched Brands", "নতুন চালু হওয়া ব্র্যান্ড", "Health & Pharma Jobs", "স্বাস্থ্য ও ফার্মা চাকরি", "Featured Videos", "নির্বাচিত ভিডিও", "Featured News & Articles", "নির্বাচিত খবর ও প্রবন্ধ", "International Health Days", "আন্তর্জাতিক স্বাস্থ্য দিবস"]) {
         assert.ok(appJs.includes(text), text);
