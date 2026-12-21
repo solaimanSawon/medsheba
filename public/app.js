@@ -130,6 +130,28 @@ const I18N = {
     refDailyLic: "Free to use (NLM)",
     refRxWhat: "Normalized drug names and identifiers (NLM), for matching generics and brands consistently.",
     refRxLic: "Free to use (NLM)",
+    navJobs: "Jobs", navArticles: "Articles", navVideos: "Videos", navHealthDays: "Health Days",
+    newBrands: "Newly Launched Brands", newBrandsSub: "Recently added brands in this catalogue.",
+    pharmaJobs: "Health & Pharma Jobs", pharmaJobsSub: "Demo job listings from pharmaceutical companies.",
+    featuredVideos: "Featured Videos", featuredVideosSub: "Short health-awareness topics to watch and learn.",
+    featuredArticles: "Featured News & Articles", featuredArticlesSub: "Original health articles written for MedSheba.",
+    healthDays: "International Health Days", healthDaysSub: "WHO observance days through the year.",
+    viewMore: "View more", deadline: "Deadline", location: "Location", jobType: "Type",
+    jobsTitle: "Health & Pharma Jobs", jobsSub: "Demo listings — companies are real, posts are fictional samples for this portfolio project.",
+    filterJobs: "Search role or company…", allCompanies: "All companies", allTypes: "All types",
+    noJobs: "No job matched your filter.", jobDetails: "Details", applyDemo: "How to apply (demo)",
+    applyNote: "This is a demo listing for a portfolio project, so there is no real application. In a live service, this button would open the company application page.",
+    requirements: "Requirements", aboutRole: "About the role", backToJobs: "← Back to jobs",
+    videosTitle: "Featured Videos", videosSub: "Health-awareness topics. Videos open as a YouTube search in a new tab.",
+    watchVideo: "Watch", watchOnYoutube: "Watch on YouTube ↗", close: "Close",
+    videoNote: "MedSheba does not host these videos; the button opens a YouTube search for the topic.",
+    articlesTitle: "News & Articles", articlesSub: "Original health writing for MedSheba readers.",
+    allCategories: "All categories", readArticle: "Read article", minRead: "{n} min read",
+    backToArticles: "← Back to articles", noArticles: "No article matched.",
+    healthDaysTitle: "International Health Days", healthDaysSub2: "Upcoming observance days, soonest first.",
+    nextHealthDay: "Next health day", inDays: "in {n} day(s)", today: "Today",
+    allMonths: "All months", launched: "Launched",
+    sortNewest: "Newest first",
   },
   bn: {
     brandTagline: "বাংলাদেশের ওষুধ নির্দেশিকা", navHome: "হোম", navMedicines: "ওষুধ",
@@ -257,6 +279,28 @@ const I18N = {
     refDailyLic: "বিনামূল্যে ব্যবহারযোগ্য (NLM)",
     refRxWhat: "মানসম্মত ওষুধের নাম ও পরিচয় (NLM), জেনেরিক ও ব্র্যান্ড ধারাবাহিকভাবে মেলানোর জন্য।",
     refRxLic: "বিনামূল্যে ব্যবহারযোগ্য (NLM)",
+    navJobs: "চাকরি", navArticles: "প্রবন্ধ", navVideos: "ভিডিও", navHealthDays: "স্বাস্থ্য দিবস",
+    newBrands: "নতুন চালু হওয়া ব্র্যান্ড", newBrandsSub: "এই ক্যাটালগে সম্প্রতি যোগ হওয়া ব্র্যান্ড।",
+    pharmaJobs: "স্বাস্থ্য ও ফার্মা চাকরি", pharmaJobsSub: "ওষুধ কোম্পানির ডেমো চাকরির বিজ্ঞপ্তি।",
+    featuredVideos: "নির্বাচিত ভিডিও", featuredVideosSub: "দেখে শেখার মতো ছোট স্বাস্থ্য-সচেতনতা বিষয়।",
+    featuredArticles: "নির্বাচিত খবর ও প্রবন্ধ", featuredArticlesSub: "মেডসেবার জন্য লেখা মৌলিক স্বাস্থ্য প্রবন্ধ।",
+    healthDays: "আন্তর্জাতিক স্বাস্থ্য দিবস", healthDaysSub: "সারা বছরের WHO পালনীয় দিবস।",
+    viewMore: "আরও দেখুন", deadline: "শেষ তারিখ", location: "স্থান", jobType: "ধরন",
+    jobsTitle: "স্বাস্থ্য ও ফার্মা চাকরি", jobsSub: "ডেমো বিজ্ঞপ্তি — কোম্পানিগুলো বাস্তব, পদগুলো এই পোর্টফোলিও প্রকল্পের কাল্পনিক নমুনা।",
+    filterJobs: "পদ বা কোম্পানি খুঁজুন…", allCompanies: "সব কোম্পানি", allTypes: "সব ধরন",
+    noJobs: "আপনার ছাঁকনিতে কোনো চাকরি মেলেনি।", jobDetails: "বিস্তারিত", applyDemo: "আবেদন কীভাবে (ডেমো)",
+    applyNote: "এটি পোর্টফোলিও প্রকল্পের ডেমো বিজ্ঞপ্তি, তাই সত্যিকারের আবেদন নেই। লাইভ সেবায় এই বোতাম কোম্পানির আবেদন পেজ খুলত।",
+    requirements: "যোগ্যতা", aboutRole: "পদ সম্পর্কে", backToJobs: "← চাকরিতে ফিরুন",
+    videosTitle: "নির্বাচিত ভিডিও", videosSub: "স্বাস্থ্য-সচেতনতার বিষয়। ভিডিও নতুন ট্যাবে YouTube অনুসন্ধান হিসেবে খোলে।",
+    watchVideo: "দেখুন", watchOnYoutube: "YouTube-এ দেখুন ↗", close: "বন্ধ করুন",
+    videoNote: "মেডসেবা এই ভিডিওগুলো হোস্ট করে না; বোতামটি বিষয়টির YouTube অনুসন্ধান খোলে।",
+    articlesTitle: "খবর ও প্রবন্ধ", articlesSub: "মেডসেবা পাঠকদের জন্য মৌলিক স্বাস্থ্য লেখা।",
+    allCategories: "সব বিভাগ", readArticle: "প্রবন্ধ পড়ুন", minRead: "{n} মিনিটের পড়া",
+    backToArticles: "← প্রবন্ধে ফিরুন", noArticles: "কোনো প্রবন্ধ মেলেনি।",
+    healthDaysTitle: "আন্তর্জাতিক স্বাস্থ্য দিবস", healthDaysSub2: "আসন্ন পালনীয় দিবস, সবচেয়ে কাছেরটি আগে।",
+    nextHealthDay: "পরবর্তী স্বাস্থ্য দিবস", inDays: "{n} দিনে", today: "আজ",
+    allMonths: "সব মাস", launched: "চালু",
+    sortNewest: "নতুন আগে",
   },
 };
 let lang = localStorage.getItem("medsheba-lang") === "bn" ? "bn" : "en";
@@ -355,8 +399,13 @@ function bindBookmarks(meds) {
 }
 
 async function viewHome() {
-  const [stats, classes, popular] = await Promise.all([
+  const [stats, classes, popular, newBrands, jobs, videos, articles, healthDays] = await Promise.all([
     api("/api/stats"), api("/api/classes"), api("/api/medicines?sort=popular&limit=9"),
+    api("/api/new-brands?limit=7").catch(() => ({ medicines: [] })),
+    api("/api/jobs?limit=4").catch(() => ({ jobs: [] })),
+    api("/api/videos?limit=4").catch(() => ({ videos: [] })),
+    api("/api/articles?limit=3").catch(() => ({ articles: [] })),
+    api("/api/health-days").catch(() => ({ healthDays: [] })),
   ]);
   const recent = store.get("medsheba-recent", []);
   app.innerHTML = `
@@ -391,6 +440,31 @@ async function viewHome() {
     <div class="grid" id="popularGrid">${popular.medicines.slice(0, 6).map((m) => medCard(m)).join("")}</div>
     ${popular.medicines.length > 6 ? `<button class="btn ghost-dark show-more" id="showMorePopular">${esc(t("showMore"))}</button>` : ""}
   </section>
+  <section class="section feature-grid">
+    <div class="feature-col">
+      <div class="section-head"><div><h2>${esc(t("newBrands"))}</h2><p>${esc(t("newBrandsSub"))}</p></div></div>
+      <div class="card feature-list">${newBrands.medicines.map(newBrandRow).join("")}</div>
+      <a class="btn ghost-dark view-more-btn" href="#/search?sort=newest">${esc(t("viewMore"))}</a>
+    </div>
+    <div class="feature-col">
+      <div class="section-head"><div><h2>${esc(t("pharmaJobs"))}</h2><p>${esc(t("pharmaJobsSub"))}</p></div></div>
+      <div class="card feature-list">${jobs.jobs.map(jobRow).join("")}</div>
+      <a class="btn ghost-dark view-more-btn" href="#/jobs">${esc(t("viewMore"))}</a>
+    </div>
+    <div class="feature-col">
+      <div class="section-head"><div><h2>${esc(t("featuredVideos"))}</h2><p>${esc(t("featuredVideosSub"))}</p></div></div>
+      <div class="card feature-list">${videos.videos.map(videoRow).join("")}</div>
+      <a class="btn ghost-dark view-more-btn" href="#/videos">${esc(t("viewMore"))}</a>
+    </div>
+  </section>
+  <section class="section">
+    <div class="section-head"><div><h2>${esc(t("featuredArticles"))}</h2><p>${esc(t("featuredArticlesSub"))}</p></div><a href="#/articles">${esc(t("viewAll"))}</a></div>
+    <div class="grid">${articles.articles.map(articleCard).join("")}</div>
+  </section>
+  <section class="section">
+    <div class="section-head"><div><h2>${esc(t("healthDays"))}</h2><p>${esc(t("healthDaysSub"))}</p></div><a href="#/health-days">${esc(t("viewAll"))}</a></div>
+    <div class="card feature-list">${healthDays.healthDays.slice(0, 5).map(healthDayRow).join("")}</div>
+  </section>
   <section class="section">
     <div class="section-head"><div><h2>${esc(t("healthTips"))}</h2><p>${esc(t("healthTipsSub"))}</p></div></div>
     <div class="tips">
@@ -401,6 +475,7 @@ async function viewHome() {
   </section>
   ${disclaimer()}`;
   bindBookmarks([...popular.medicines, ...recent]);
+  bindVideos(videos.videos);
   const moreBtn = document.getElementById("showMorePopular");
   if (moreBtn) moreBtn.onclick = () => {
     document.getElementById("popularGrid").innerHTML = popular.medicines.map((m) => medCard(m)).join("");
@@ -438,7 +513,7 @@ async function viewHome() {
 async function viewSearch(params) {
   const [stats, classes, manufacturers] = await Promise.all([api("/api/stats"), api("/api/classes"), api("/api/manufacturers")]);
   let page = 1;
-  const state = { q: params.get("q") || "", form: "", manufacturer: "", drugClass: "", sort: "name" };
+  const state = { q: params.get("q") || "", form: "", manufacturer: "", drugClass: "", sort: params.get("sort") || "name" };
   app.innerHTML = `
     <h1 class="page-title">${esc(t("medicinesTitle"))}</h1>
     <p class="muted">${esc(t("medicinesSub"))}</p>
@@ -448,7 +523,7 @@ async function viewSearch(params) {
       <select name="manufacturer" aria-label="${esc(t("manufacturerLabel"))}"><option value="">${esc(t("allManufacturers"))}</option>${manufacturers.manufacturers.map((m) => `<option value="${esc(m.name)}">${esc(m.name)}</option>`).join("")}</select>
       <select name="drugClass" aria-label="${esc(t("drugClassLabel"))}"><option value="">${esc(t("allClassesOpt"))}</option>${classes.classes.map((c) => `<option value="${esc(c.name)}">${esc(c.name)}</option>`).join("")}</select>
       <select name="sort" aria-label="Sort">
-        <option value="name">${esc(t("sortName"))}</option><option value="price-asc">${esc(t("sortPriceAsc"))}</option>
+        <option value="name" ${state.sort === "name" ? "selected" : ""}>${esc(t("sortName"))}</option><option value="newest" ${state.sort === "newest" ? "selected" : ""}>${esc(t("sortNewest"))}</option><option value="price-asc">${esc(t("sortPriceAsc"))}</option>
         <option value="price-desc">${esc(t("sortPriceDesc"))}</option><option value="popular">${esc(t("sortPopular"))}</option>
       </select>
       <button class="btn" type="submit">${esc(t("search"))}</button>
@@ -739,6 +814,198 @@ function viewFavorites() {
   bindBookmarks([...list, ...recent]);
 }
 
+
+/* ---------- Homepage features: new brands, jobs, videos, articles, health days ---------- */
+const L = (item, field) => (lang === "bn" && item[field + "Bn"]) ? item[field + "Bn"] : (item[field + "En"] || item[field] || "");
+const MONTHS_EN = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const MONTHS_BN = ["জানু","ফেব্রু","মার্চ","এপ্রিল","মে","জুন","জুলাই","আগস্ট","সেপ্টে","অক্টো","নভে","ডিসে"];
+function monthBadge(launchedAt) {
+  const m = String(launchedAt || "").match(/^(\d{4})-(\d{2})$/);
+  if (!m) return "";
+  const names = lang === "bn" ? MONTHS_BN : MONTHS_EN;
+  return names[Number(m[2]) - 1] + " '" + m[1].slice(2);
+}
+function fmtDate(iso) {
+  if (!iso) return "";
+  const d = new Date(iso + "T00:00:00");
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleDateString(lang === "bn" ? "bn-BD" : "en-GB", { day: "numeric", month: "short", year: "numeric" });
+}
+function newBrandRow(m) {
+  return `<a class="feature-row" href="#/medicine/${esc(m.id)}">
+    <span class="feature-main"><strong>${esc(m.brand)}</strong>
+    <small>${esc(m.strength)} · ${esc(m.generic)} (${esc(m.form)})</small>
+    <small class="muted">${esc(m.manufacturer)}</small></span>
+    ${m.launchedAt ? `<span class="badge month-badge">${esc(monthBadge(m.launchedAt))}</span>` : ""}
+  </a>`;
+}
+function jobRow(j) {
+  return `<a class="feature-row" href="#/job/${esc(j.id)}">
+    <span class="tile small-tile" aria-hidden="true">${esc(initials(j.company))}</span>
+    <span class="feature-main"><small class="muted">${esc(j.company)}</small>
+    <strong>${esc(L(j, "title"))}</strong>
+    <small>${esc(t("deadline"))}: ${esc(fmtDate(j.deadline))} · ${esc(L(j, "location"))}</small></span>
+  </a>`;
+}
+function videoRow(v) {
+  return `<button type="button" class="feature-row video-row" data-video="${esc(v.id)}">
+    <span class="video-thumb" aria-hidden="true"><span class="play">▶</span><small>${esc(v.duration || "")}</small></span>
+    <span class="feature-main"><strong>${esc(L(v, "title"))}</strong>
+    <small class="muted">${esc(L(v, "category"))}</small>
+    <span class="badge">${esc(t("watchVideo"))}</span></span>
+  </button>`;
+}
+function openVideoModal(v) {
+  closeModal();
+  const wrap = document.createElement("div");
+  wrap.className = "modal-backdrop";
+  wrap.id = "videoModal";
+  wrap.innerHTML = `<div class="modal-card" role="dialog" aria-modal="true" aria-label="${esc(L(v, "title"))}">
+    <div class="video-hero" aria-hidden="true"><span class="play big">▶</span></div>
+    <h2>${esc(L(v, "title"))}</h2>
+    <p class="muted">${esc(L(v, "category"))} · ${esc(v.duration || "")}</p>
+    <p>${esc(L(v, "description"))}</p>
+    <p class="muted">${esc(t("videoNote"))}</p>
+    <div class="card-actions">
+      <a class="btn" href="https://www.youtube.com/results?search_query=${encodeURIComponent(v.query || L(v, "title"))}" target="_blank" rel="noopener noreferrer">${esc(t("watchOnYoutube"))}</a>
+      <button type="button" class="btn ghost-dark" id="modalClose">${esc(t("close"))}</button>
+    </div></div>`;
+  document.body.appendChild(wrap);
+  wrap.addEventListener("click", (e) => { if (e.target === wrap) closeModal(); });
+  document.getElementById("modalClose").onclick = closeModal;
+}
+function closeModal() {
+  const el = document.getElementById("videoModal");
+  if (el) el.remove();
+}
+function bindVideos(videos) {
+  document.querySelectorAll("[data-video]").forEach((b) => {
+    b.onclick = () => { const v = videos.find((x) => x.id === b.dataset.video); if (v) openVideoModal(v); };
+  });
+}
+function articleCard(a) {
+  return `<article class="card med-card article-card">
+    <span class="badge">${esc(L(a, "category"))}</span>
+    <h3><a href="#/article/${esc(a.id)}">${esc(L(a, "title"))}</a></h3>
+    <p class="generic">${esc(L(a, "excerpt"))}</p>
+    <small class="muted">${esc(fmtDate(a.date))} · ${esc(t("minRead", { n: a.readMins || 3 }))}</small>
+    <div class="card-actions"><a class="btn small" href="#/article/${esc(a.id)}">${esc(t("readArticle"))}</a></div>
+  </article>`;
+}
+function healthDayRow(d) {
+  const when = d.daysUntil === 0 ? t("today") : t("inDays", { n: d.daysUntil });
+  return `<div class="feature-row static">
+    <span class="day-badge"><b>${d.day}</b><small>${esc((lang === "bn" ? MONTHS_BN : MONTHS_EN)[d.month - 1])}</small></span>
+    <span class="feature-main"><strong>${esc(L(d, "name"))}</strong>
+    <small class="muted">${esc(L(d, "note"))}</small></span>
+    <span class="badge">${esc(when)}</span>
+  </div>`;
+}
+
+async function viewJobs() {
+  const data = await api("/api/jobs?limit=60");
+  const companies = [...new Set(data.jobs.map((j) => j.company))].sort();
+  const types = [...new Set(data.jobs.map((j) => j.type))].sort();
+  app.innerHTML = `<h1 class="page-title">${esc(t("jobsTitle"))}</h1>
+    <p class="muted">${esc(t("jobsSub"))}</p>
+    <form class="toolbar" id="jobFilters">
+      <input name="q" type="search" placeholder="${esc(t("filterJobs"))}" aria-label="${esc(t("search"))}">
+      <select name="company" aria-label="${esc(t("companyLabel"))}"><option value="">${esc(t("allCompanies"))}</option>${companies.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join("")}</select>
+      <select name="type" aria-label="${esc(t("jobType"))}"><option value="">${esc(t("allTypes"))}</option>${types.map((ty) => `<option value="${esc(ty)}">${esc(ty)}</option>`).join("")}</select>
+      <button class="btn" type="submit">${esc(t("search"))}</button>
+    </form>
+    <div class="card feature-list" id="jobList"></div>${disclaimer()}`;
+  const list = document.getElementById("jobList");
+  async function load() {
+    const d = new FormData(document.getElementById("jobFilters"));
+    const qs = new URLSearchParams({ search: d.get("q") || "", company: d.get("company") || "", type: d.get("type") || "", limit: 60 });
+    const res = await api("/api/jobs?" + qs);
+    list.innerHTML = res.jobs.length ? res.jobs.map(jobRow).join("") : `<p class="muted center pad">${esc(t("noJobs"))}</p>`;
+  }
+  document.getElementById("jobFilters").onsubmit = (e) => { e.preventDefault(); load(); };
+  list.innerHTML = data.jobs.map(jobRow).join("");
+}
+
+async function viewJob(id) {
+  const { job: j } = await api("/api/jobs/" + encodeURIComponent(id));
+  app.innerHTML = `<p class="breadcrumb"><a href="#/jobs">${esc(t("backToJobs"))}</a></p>
+    <article class="card">
+      <div class="med-top"><div class="tile" aria-hidden="true">${esc(initials(j.company))}</div>
+      <div><h1 class="page-title" style="margin:0">${esc(L(j, "title"))}</h1>
+      <div class="generic">${esc(j.company)}</div></div></div>
+      <dl class="kv" style="margin-top:16px">
+        <dt>${esc(t("location"))}</dt><dd>${esc(L(j, "location"))}</dd>
+        <dt>${esc(t("jobType"))}</dt><dd>${esc(lang === "bn" && j.typeBn ? j.typeBn : j.type)}</dd>
+        <dt>${esc(t("deadline"))}</dt><dd>${esc(fmtDate(j.deadline))}</dd>
+      </dl>
+      <section class="detail-section"><h2>${esc(t("aboutRole"))}</h2><p>${esc(L(j, "description"))}</p></section>
+      <section class="detail-section"><h2>${esc(t("requirements"))}</h2><p>${esc(L(j, "requirements"))}</p></section>
+      <section class="detail-section"><h2>${esc(t("applyDemo"))}</h2><p class="muted">${esc(t("applyNote"))}</p></section>
+    </article>${disclaimer()}`;
+}
+
+async function viewVideos() {
+  const { videos } = await api("/api/videos?limit=60");
+  app.innerHTML = `<h1 class="page-title">${esc(t("videosTitle"))}</h1>
+    <p class="muted">${esc(t("videosSub"))}</p>
+    <div class="grid">${videos.map((v) => `<article class="card med-card">${videoRow(v)}<p class="generic">${esc(L(v, "description"))}</p></article>`).join("")}</div>
+    ${disclaimer()}`;
+  bindVideos(videos);
+}
+
+async function viewArticles() {
+  const data = await api("/api/articles?limit=60");
+  const cats = [...new Set(data.articles.map((a) => a.categoryEn))].sort();
+  app.innerHTML = `<h1 class="page-title">${esc(t("articlesTitle"))}</h1>
+    <p class="muted">${esc(t("articlesSub"))}</p>
+    <form class="toolbar" id="articleFilters">
+      <select name="category" aria-label="${esc(t("allCategories"))}"><option value="">${esc(t("allCategories"))}</option>${cats.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join("")}</select>
+      <button class="btn" type="submit">${esc(t("search"))}</button>
+    </form>
+    <div class="grid" id="articleGrid"></div>${disclaimer()}`;
+  const grid = document.getElementById("articleGrid");
+  grid.innerHTML = data.articles.map(articleCard).join("");
+  document.getElementById("articleFilters").onsubmit = async (e) => {
+    e.preventDefault();
+    const cat = new FormData(e.target).get("category") || "";
+    const res = await api("/api/articles?limit=60" + (cat ? "&category=" + encodeURIComponent(cat) : ""));
+    grid.innerHTML = res.articles.length ? res.articles.map(articleCard).join("") : `<div class="card empty">${esc(t("noArticles"))}</div>`;
+  };
+}
+
+async function viewArticle(id) {
+  const { article: a } = await api("/api/articles/" + encodeURIComponent(id));
+  const body = (lang === "bn" && Array.isArray(a.bodyBn) && a.bodyBn.length) ? a.bodyBn : (a.bodyEn || []);
+  app.innerHTML = `<p class="breadcrumb"><a href="#/articles">${esc(t("backToArticles"))}</a></p>
+    <article class="card article-body">
+      <span class="badge">${esc(L(a, "category"))}</span>
+      <h1 class="page-title" style="margin-top:10px">${esc(L(a, "title"))}</h1>
+      <p class="muted">${esc(fmtDate(a.date))} · ${esc(t("minRead", { n: a.readMins || 3 }))}</p>
+      <p><strong>${esc(L(a, "excerpt"))}</strong></p>
+      ${body.map((para) => `<p>${esc(para)}</p>`).join("")}
+    </article>${disclaimer()}`;
+}
+
+async function viewHealthDays() {
+  const data = await api("/api/health-days");
+  const monthNames = lang === "bn" ? MONTHS_BN : MONTHS_EN;
+  app.innerHTML = `<h1 class="page-title">${esc(t("healthDaysTitle"))}</h1>
+    <p class="muted">${esc(t("healthDaysSub2"))}</p>
+    ${data.next ? `<div class="notice"><strong>${esc(t("nextHealthDay"))}:</strong> ${esc(L(data.next, "name"))} — ${esc(fmtDate(data.next.nextDate))} (${esc(data.next.daysUntil === 0 ? t("today") : t("inDays", { n: data.next.daysUntil }))})</div>` : ""}
+    <form class="toolbar" id="dayFilters">
+      <select name="month" aria-label="${esc(t("allMonths"))}"><option value="">${esc(t("allMonths"))}</option>${monthNames.map((m, i) => `<option value="${i + 1}">${esc(m)}</option>`).join("")}</select>
+      <button class="btn" type="submit">${esc(t("search"))}</button>
+    </form>
+    <div class="card feature-list" id="dayList">${data.healthDays.map(healthDayRow).join("")}</div>
+    ${disclaimer()}`;
+  document.getElementById("dayFilters").onsubmit = async (e) => {
+    e.preventDefault();
+    const month = new FormData(e.target).get("month") || "";
+    const res = await api("/api/health-days" + (month ? "?month=" + month : ""));
+    document.getElementById("dayList").innerHTML = res.healthDays.map(healthDayRow).join("");
+  };
+}
+
 async function viewAbout() {
   const stats = await api("/api/stats").catch(() => null);
   app.innerHTML = `<h1 class="page-title">${esc(t("aboutTitle"))}</h1>
@@ -862,7 +1129,21 @@ function viewAdmin() {
         <div id="adminList" class="muted">${esc(t("loadingDots"))}</div>
         <h3>${esc(t("auditLog"))}</h3><div id="auditList" class="muted">${esc(t("noChanges"))}</div>
       </article>
-    </div>`;
+    </div>
+    <article class="card admin-content">
+      <h2 style="margin-top:0">${lang === "bn" ? "হোমপেজ কনটেন্ট — চাকরি / প্রবন্ধ / ভিডিও" : "Homepage content — jobs / articles / videos"}</h2>
+      <form class="form" id="contentForm">
+        <div class="form-grid">
+          <label>${lang === "bn" ? "ধরন" : "Type"}<select name="kind"><option value="jobs">Jobs</option><option value="articles">Articles</option><option value="videos">Videos</option></select></label>
+          <label>${lang === "bn" ? "কোম্পানি / বিভাগ" : "Company / category"}<input name="extra"></label>
+          <label>Title (English)<input name="titleEn" required></label>
+          <label>শিরোনাম (বাংলা)<input name="titleBn"></label>
+        </div>
+        <label>${lang === "bn" ? "বিবরণ" : "Description"}<textarea name="description" rows="3"></textarea></label>
+        <div class="card-actions"><button class="btn" type="submit">${lang === "bn" ? "যোগ করুন" : "Add content"}</button></div>
+      </form>
+      <div id="contentList" class="muted" style="margin-top:14px">${esc(t("loadingDots"))}</div>
+    </article>`;
   let meds = [];
   async function loadList() {
     const data = await api("/api/medicines?limit=500&sort=name");
@@ -912,7 +1193,46 @@ function viewAdmin() {
   document.getElementById("clearBtn").onclick = () => { document.getElementById("medForm").reset(); document.getElementById("formTitle").textContent = t("addMedicine"); };
   document.getElementById("resetBtn").onclick = async () => { await api("/api/admin/reset", { method: "POST", headers: auth }); toast(t("dataReset")); loadList(); };
   document.getElementById("logoutBtn").onclick = () => { sessionStorage.removeItem("medsheba-token"); viewAdmin(); };
+  async function loadContent() {
+    const el = document.getElementById("contentList");
+    if (!el) return;
+    const [jobs, articles, videos] = await Promise.all([
+      api("/api/jobs?limit=60").catch(() => ({ jobs: [] })),
+      api("/api/articles?limit=60").catch(() => ({ articles: [] })),
+      api("/api/videos?limit=60").catch(() => ({ videos: [] })),
+    ]);
+    const rows = [
+      ...jobs.jobs.map((j) => ["jobs", j.id, "💼 " + j.company + " — " + j.titleEn]),
+      ...articles.articles.map((a) => ["articles", a.id, "📰 " + a.titleEn]),
+      ...videos.videos.map((v) => ["videos", v.id, "▶ " + v.titleEn]),
+    ];
+    el.innerHTML = rows.map(([kind, id, label]) =>
+      `<div style="display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--border)">
+        <span>${esc(label)}</span>
+        <button class="btn small danger" data-content-del="${esc(kind)}:${esc(id)}">${esc(t("delete"))}</button></div>`).join("") || esc(t("noMedicines"));
+    el.querySelectorAll("[data-content-del]").forEach((b) => (b.onclick = async () => {
+      const [kind, id] = b.dataset.contentDel.split(":");
+      if (!confirm(t("deleteConfirm"))) return;
+      await api("/api/" + kind + "/" + id, { method: "DELETE", headers: auth });
+      toast(t("deleted")); loadContent();
+    }));
+  }
+  document.getElementById("contentForm").onsubmit = async (e) => {
+    e.preventDefault();
+    const d = Object.fromEntries(new FormData(e.target).entries());
+    const kind = d.kind;
+    const payload = kind === "jobs"
+      ? { company: d.extra || "Demo Company", titleEn: d.titleEn, titleBn: d.titleBn, locationEn: "Dhaka", locationBn: "ঢাকা", type: "Full-time", typeBn: "পূর্ণকালীন", deadline: new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10), descriptionEn: d.description, descriptionBn: d.description, requirementsEn: "", requirementsBn: "" }
+      : kind === "articles"
+        ? { categoryEn: d.extra || "Health", categoryBn: d.extra || "স্বাস্থ্য", titleEn: d.titleEn, titleBn: d.titleBn, excerptEn: d.description, excerptBn: d.description, bodyEn: [d.description], bodyBn: [d.description], date: new Date().toISOString().slice(0, 10), readMins: 3 }
+        : { categoryEn: d.extra || "Health awareness", categoryBn: d.extra || "স্বাস্থ্য সচেতনতা", titleEn: d.titleEn, titleBn: d.titleBn, descriptionEn: d.description, descriptionBn: d.description, duration: "3:00", query: d.titleEn };
+    try {
+      await api("/api/" + kind, { method: "POST", headers: auth, body: JSON.stringify(payload) });
+      toast(t("saved")); e.target.reset(); loadContent();
+    } catch (err) { toast(err.message); }
+  };
   loadList();
+  loadContent();
 }
 
 async function router() {
@@ -933,6 +1253,12 @@ async function router() {
     if (parts[0] === "manufacturer") return await viewManufacturer(parts.slice(1).join("/"));
     if (parts[0] === "classes") return await viewClasses();
     if (parts[0] === "class") return await viewClass(parts.slice(1).join("/"));
+    if (parts[0] === "jobs") return await viewJobs();
+    if (parts[0] === "job") return await viewJob(parts[1]);
+    if (parts[0] === "videos") return await viewVideos();
+    if (parts[0] === "articles") return await viewArticles();
+    if (parts[0] === "article") return await viewArticle(parts[1]);
+    if (parts[0] === "health-days") return await viewHealthDays();
     if (parts[0] === "favorites") return viewFavorites();
     if (parts[0] === "about") return await viewAbout();
     if (parts[0] === "references") return viewReferences();

@@ -527,6 +527,25 @@ function priceBreakdown(pack, price) {
   return { unitPrice: price, stripPrice: price, packSize: pack };
 }
 
+// Demo "launched" month per brand, so the homepage can show newly launched
+// brands. The most recently added catalogue entries get the newest months;
+// older entries spread over earlier years. This is demo metadata, not a
+// claim about the real market launch date of any brand.
+function launchedAtFor(index, total) {
+  const fromEnd = total - 1 - index;
+  let year, month;
+  if (fromEnd < 14) { year = 2026; month = 12; }
+  else if (fromEnd < 30) { year = 2026; month = 11; }
+  else if (fromEnd < 48) { year = 2026; month = 10; }
+  else if (fromEnd < 70) { year = 2026; month = 9; }
+  else {
+    const span = (index * 7) % 30; // 2024-01 .. 2026-06
+    year = 2024 + Math.floor(span / 12);
+    month = (span % 12) + 1;
+  }
+  return year + "-" + String(month).padStart(2, "0");
+}
+
 function buildMedicines() {
   const gmap = new Map(GENERICS.map((g) => [g[0], g]));
   return BRANDS.map((b, i) => {
@@ -562,6 +581,7 @@ function buildMedicines() {
       storage: g[8],
       bn: mono.bn || {},
       popular: i % 7 === 0,
+      launchedAt: launchedAtFor(i, BRANDS.length),
     };
   });
 }

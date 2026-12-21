@@ -3,6 +3,7 @@ const path = require("path");
 const crypto = require("crypto");
 const { CLASSES, buildMedicines, slug } = require("./data");
 const { createStore } = require("./db");
+const { buildJobs, buildVideos, buildArticles, HEALTH_DAYS } = require("./content");
 
 const app = express();
 app.use(express.json({ limit: "256kb" }));
@@ -10,7 +11,10 @@ app.use(express.static(path.join(__dirname, "public")));
 
 // PostgreSQL when DATABASE_URL is set (Neon on Vercel), otherwise in-memory
 // seed data for local development and tests. Admin changes persist in DB mode.
-const store = createStore({ seedMedicines: buildMedicines() });
+function seedCollections() {
+  return { jobs: buildJobs(), articles: buildArticles(), videos: buildVideos() };
+}
+const store = createStore({ seedMedicines: buildMedicines(), seedCollections: seedCollections() });
 
 const ADMIN = { email: "admin@medsheba.app", passwordHash: hash("Admin@123"), name: "MedSheba Admin", role: "Admin" };
 const SECRET = process.env.JWT_SECRET || "medsheba-demo-secret-change-in-production";
@@ -119,9 +123,20 @@ app.get("/api/medicines", wrap(async (req, res) => {
   if (sort === "price-asc") list.sort((a, b) => a.price - b.price);
   else if (sort === "price-desc") list.sort((a, b) => b.price - a.price);
   else if (sort === "popular") list.sort((a, b) => Number(b.popular) - Number(a.popular) || a.brand.localeCompare(b.brand));
+  else if (sort === "newest") list.sort((a, b) => String(b.launchedAt || "").localeCompare(String(a.launchedAt || "")) || a.brand.localeCompare(b.brand));
   else list.sort((a, b) => a.brand.localeCompare(b.brand));
   const total = list.length;
   res.json({ total, page, limit, pages: Math.max(1, Math.ceil(total / limit)), medicines: list.slice((page - 1) * limit, page * limit).map(publicMed) });
+}));
+
+app.get("/api/new-brands", wrap(async (req, res) => {
+  const medicines = await store.listMedicines();
+  const limit = Math.min(30, Math.max(1, parseInt(req.query.limit || "8", 10)));
+  const list = medicines
+    .filter((m) => m.launchedAt)
+    .sort((a, b) => String(b.launchedAt).localeCompare(String(a.launchedAt)) || a.brand.localeCompare(b.brand))
+    .slice(0, limit);
+  res.json({ total: list.length, medicines: list.map(publicMed) });
 }));
 
 app.get("/api/medicines/:id", wrap(async (req, res) => {
@@ -230,6 +245,83 @@ app.get("/api/classes/:name", wrap(async (req, res) => {
   res.json({ drugClass: found[0], description: found[1], total: list.length, medicines: list.map(publicMed) });
 }));
 
+// ---- Homepage content: jobs, articles, videos, health days ----
+const CONTENT = {
+  jobs: {
+    required: ["company", "titleEn"],
+    sort: (a, b) => String(a.deadline || "").localeCompare(String(b.deadline || "")),
+    match: (j, q) => [j.company, j.titleEn, j.titleBn, j.locationEn, j.type].join(" ").toLowerCase().includes(q),
+    filter: (j, query) => (!query.company || j.company === query.company) && (!query.type || j.type === query.type),
+  },
+  articles: {
+    required: ["titleEn"],
+    sort: (a, b) => String(b.date || "").localeCompare(String(a.date || "")),
+    match: (a, q) => [a.titleEn, a.titleBn, a.categoryEn, a.excerptEn].join(" ").toLowerCase().includes(q),
+    filter: (a, query) => !query.category || a.categoryEn === query.category,
+  },
+  videos: {
+    required: ["titleEn"],
+    sort: (a, b) => String(a.titleEn || "").localeCompare(String(b.titleEn || "")),
+    match: (v, q) => [v.titleEn, v.titleBn, v.categoryEn].join(" ").toLowerCase().includes(q),
+    filter: (v, query) => !query.category || v.categoryEn === query.category,
+  },
+};
+
+for (const [name, cfg] of Object.entries(CONTENT)) {
+  app.get("/api/" + name, wrap(async (req, res) => {
+    const q = norm(req.query.search);
+    const limit = Math.min(60, Math.max(1, parseInt(req.query.limit || "60", 10)));
+    let list = (await store.listCollection(name)).filter((item) => cfg.filter(item, req.query) && (!q || cfg.match(item, q)));
+    list.sort(cfg.sort);
+    const total = list.length;
+    res.json({ total, [name]: list.slice(0, limit) });
+  }));
+
+  app.get("/api/" + name + "/:id", wrap(async (req, res) => {
+    const item = (await store.listCollection(name)).find((x) => x.id === req.params.id);
+    if (!item) return res.status(404).json({ error: "Not found" });
+    res.json({ [name.slice(0, -1)]: item });
+  }));
+
+  app.post("/api/" + name, requireAdmin, wrap(async (req, res) => {
+    const body = { ...(req.body || {}) };
+    for (const field of cfg.required) {
+      if (!String(body[field] || "").trim()) return res.status(400).json({ error: field + " is required" });
+    }
+    body.id = slug(body.titleEn || body.company || name) + "-" + Date.now().toString(36);
+    const created = await store.insertCollection(name, body);
+    await store.addAudit("create-" + name, String(body.titleEn || body.id), req.user.email);
+    res.status(201).json({ [name.slice(0, -1)]: created });
+  }));
+
+  app.put("/api/" + name + "/:id", requireAdmin, wrap(async (req, res) => {
+    const updated = await store.updateCollection(name, req.params.id, req.body || {});
+    if (!updated) return res.status(404).json({ error: "Not found" });
+    await store.addAudit("update-" + name, String(updated.titleEn || updated.id), req.user.email);
+    res.json({ [name.slice(0, -1)]: updated });
+  }));
+
+  app.delete("/api/" + name + "/:id", requireAdmin, wrap(async (req, res) => {
+    const removed = await store.deleteCollection(name, req.params.id);
+    if (!removed) return res.status(404).json({ error: "Not found" });
+    await store.addAudit("delete-" + name, String(removed.titleEn || removed.id), req.user.email);
+    res.json({ ok: true, removed: removed.id });
+  }));
+}
+
+app.get("/api/health-days", (req, res) => {
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const days = HEALTH_DAYS.map((d) => {
+    let next = new Date(now.getFullYear(), d.month - 1, d.day);
+    if (next < today) next = new Date(now.getFullYear() + 1, d.month - 1, d.day);
+    return { ...d, nextDate: next.toISOString().slice(0, 10), daysUntil: Math.round((next - today) / 86400000) };
+  }).sort((a, b) => a.daysUntil - b.daysUntil);
+  const month = parseInt(req.query.month || "", 10);
+  const list = month >= 1 && month <= 12 ? days.filter((d) => d.month === month) : days;
+  res.json({ total: list.length, healthDays: list, next: days[0] || null });
+});
+
 app.post("/api/auth/login", (req, res) => {
   const { email, password } = req.body || {};
   if (norm(email) !== ADMIN.email || hash(String(password || "")) !== ADMIN.passwordHash) {
@@ -239,7 +331,7 @@ app.post("/api/auth/login", (req, res) => {
 });
 
 function cleanMedicine(body, existing) {
-  const fields = ["brand", "generic", "strength", "form", "manufacturer", "pack", "packSize", "drugClass", "indication", "pharmacology", "dosageAdult", "dosageChild", "interactions", "contraindications", "sideEffects", "precautions", "pregnancy", "pregnancyLactation", "storage"];
+  const fields = ["brand", "generic", "strength", "form", "manufacturer", "pack", "packSize", "drugClass", "indication", "pharmacology", "dosageAdult", "dosageChild", "interactions", "contraindications", "sideEffects", "precautions", "pregnancy", "pregnancyLactation", "storage", "launchedAt"];
   const out = { ...(existing || {}) };
   for (const f of fields) if (body[f] !== undefined) out[f] = String(body[f]).trim();
   if (body.price !== undefined) out.price = Math.max(0, Number(body.price) || 0);
@@ -257,6 +349,7 @@ app.post("/api/medicines", requireAdmin, wrap(async (req, res) => {
   const m = cleanMedicine(req.body || {});
   if (!m.brand || !m.generic || !m.manufacturer) return res.status(400).json({ error: "Brand, generic and manufacturer are required" });
   m.id = slug(m.brand) + "-" + Date.now().toString(36);
+  m.launchedAt = m.launchedAt || new Date().toISOString().slice(0, 7);
   m.drugClass = m.drugClass || "Vitamin & Supplement";
   m.form = m.form || "Tablet";
   const created = await store.insertMedicine(m);
@@ -284,7 +377,7 @@ app.get("/api/admin/audit", requireAdmin, wrap(async (req, res) => {
   res.json({ audit: await store.listAudit() });
 }));
 app.post("/api/admin/reset", requireAdmin, wrap(async (req, res) => {
-  const count = await store.reset(buildMedicines());
+  const count = await store.reset(buildMedicines(), seedCollections());
   await store.addAudit("reset", "Demo data reset", req.user.email);
   res.json({ ok: true, medicines: count });
 }));

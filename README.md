@@ -15,8 +15,9 @@ A bilingual (English / বাংলা) medicine information website demo for Ba
 - **Alternate Brands** — dedicated view per generic with manufacturer, strength, form, unit/strip/pack prices, cheapest highlighted, sort by price/name, search within alternates; also linked from generic pages
 - **Alternatives & price comparison** — every brand of the same generic, lowest sample price highlighted
 - **Generics / Manufacturers / Drug classes** — index and detail pages with price ranges
+- **Homepage feature sections** — Newly Launched Brands (by demo launch month), Health & Pharma Jobs (8 demo listings, search/filter, detail page), Featured Videos (6 health-awareness topics, styled play tiles, modal linking to a YouTube search), Featured News & Articles (6 original bilingual articles with reading pages), and International Health Days (18 WHO observance days, next one highlighted, month filter)
 - **Bookmarks & recently viewed** — saved on the visitor's device (localStorage)
-- **Admin demo** — add/edit/delete medicines with an audit log; public browsing needs no login
+- **Admin demo** — add/edit/delete medicines, jobs, articles and videos with an audit log; public browsing needs no login
 - **References page** — data sources with licenses and links, linked from footer and About
 - Clean light medical design with muted teal accent, dark-mode toggle, mobile-first responsive layout
 
@@ -26,7 +27,7 @@ A bilingual (English / বাংলা) medicine information website demo for Ba
 
 ## Database
 
-- **PostgreSQL persistence:** when `DATABASE_URL` is set (Neon on Vercel), medicines and the audit log live in PostgreSQL tables (`medicines`, `audit_log`). Tables are created if missing and seeded from `data.js` + `monograph-a/b/c.js` **only when the medicines table is empty**, so admin edits survive restarts and redeploys. `/health` reports `db: "postgres"` and the medicine count.
+- **PostgreSQL persistence:** when `DATABASE_URL` is set (Neon on Vercel), medicines, homepage content and the audit log live in PostgreSQL tables (`medicines`, `jobs`, `articles`, `videos`, `audit_log`); content rows store each item as JSONB and are seeded only when their table is empty. Tables are created if missing and seeded from `data.js` + `monograph-a/b/c.js` **only when the medicines table is empty**, so admin edits survive restarts and redeploys. `/health` reports `db: "postgres"` and the medicine count.
 - **In-memory fallback:** without `DATABASE_URL` (local development/tests) the seed catalogue is held in memory and resets on restart. `/health` reports `db: "memory"`.
 - Admin "Reset demo data" reseeds the catalogue in either mode (audit log is kept).
 
@@ -58,7 +59,7 @@ node scripts/import-bdmeddata.js path/to/data.json --dry-run
 
 - Node.js + Express API (no build step), `pg` for PostgreSQL
 - Vanilla JS single-page frontend, hash routing, Hind Siliguri for Bangla
-- Seed catalogue in `data.js` + monographs in `monograph-a.js`, `monograph-b.js`, `monograph-c.js`; store layer in `db.js`
+- Seed catalogue in `data.js` + monographs in `monograph-a.js`, `monograph-b.js`, `monograph-c.js`; homepage content seeds (jobs/videos/articles/health days) in `content.js`; store layer in `db.js`
 - Vercel-ready: `api/index.js` exports the Express app, `vercel.json` rewrites all routes to it
 
 ## API
@@ -72,6 +73,12 @@ node scripts/import-bdmeddata.js path/to/data.json --dry-run
 - `GET /api/manufacturers`, `GET /api/manufacturers/:name`
 - `GET /api/classes`, `GET /api/classes/:name`
 - `GET /api/compare/:generic`
+- `GET /api/new-brands?limit=` — newly launched brands; `sort=newest` also works on `/api/medicines`
+- `GET /api/jobs?search=&company=&type=`, `GET /api/jobs/:id`
+- `GET /api/articles?category=`, `GET /api/articles/:id`
+- `GET /api/videos?category=`, `GET /api/videos/:id`
+- `GET /api/health-days?month=` — upcoming observance days with next highlighted
+- Admin `POST/PUT/DELETE /api/jobs`, `/api/articles`, `/api/videos`
 - `POST /api/auth/login`, admin `POST/PUT/DELETE /api/medicines`, `GET /api/admin/audit`, `POST /api/admin/reset`
 
 ## Run locally

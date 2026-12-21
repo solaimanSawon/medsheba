@@ -49,7 +49,12 @@ const COLUMNS = [
   ["strip_price", "stripPrice"],
   ["pack_size", "packSize"],
   ["bn", "bn"],
+  ["launched_at", "launchedAt"],
 ];
+
+// Homepage content collections (jobs / articles / videos). Each row stores
+// the whole item as JSONB; ids are text slugs. Seeded only when empty.
+const COLLECTIONS = ["jobs", "articles", "videos"];
 
 const COLUMN_LIST = COLUMNS.map(([column]) => column).join(", ");
 
@@ -98,6 +103,7 @@ function normalizeMedicine(m) {
     stripPrice: Number.isFinite(Number(src.stripPrice)) ? Number(src.stripPrice) : (Number.isFinite(price) ? price : 0),
     packSize: text(src.packSize || src.pack),
     bn: src.bn && typeof src.bn === "object" ? src.bn : {},
+    launchedAt: text(src.launchedAt),
   };
 }
 
@@ -134,6 +140,7 @@ function rowToMedicine(row) {
     stripPrice: Number.isFinite(Number(src.strip_price)) ? Number(src.strip_price) : (Number.isFinite(price) ? price : 0),
     packSize: text(src.pack_size || src.pack),
     bn: src.bn && typeof src.bn === "object" ? src.bn : (typeof src.bn === "string" && src.bn ? JSON.parse(src.bn) : {}),
+    launchedAt: text(src.launched_at),
   };
 }
 
@@ -182,6 +189,13 @@ function createStore(options) {
   const seedMedicines = Array.isArray(opts.seedMedicines)
     ? opts.seedMedicines
     : [];
+  const seedCollections = {};
+  for (const name of COLLECTIONS) {
+    seedCollections[name] =
+      opts.seedCollections && Array.isArray(opts.seedCollections[name])
+        ? opts.seedCollections[name]
+        : [];
+  }
   // An explicitly passed databaseUrl (even "" / null, to force memory mode)
   // wins; only `undefined` falls back to the DATABASE_URL environment variable.
   const databaseUrl =
@@ -195,6 +209,7 @@ function createStore(options) {
 
   // Memory-mode state (populated by init()).
   let memMedicines = [];
+  let memCollections = { jobs: [], articles: [], videos: [] };
   let memAudit = [];
   let memAuditSeq = 0;
 
@@ -263,6 +278,7 @@ function createStore(options) {
           strip_price NUMERIC,
           pack_size TEXT,
           bn JSONB,
+          launched_at TEXT,
           created_at TIMESTAMPTZ DEFAULT now()
         )`);
       await pool.query(`
@@ -275,7 +291,17 @@ function createStore(options) {
           ADD COLUMN IF NOT EXISTS unit_price NUMERIC,
           ADD COLUMN IF NOT EXISTS strip_price NUMERIC,
           ADD COLUMN IF NOT EXISTS pack_size TEXT,
-          ADD COLUMN IF NOT EXISTS bn JSONB`);
+          ADD COLUMN IF NOT EXISTS bn JSONB,
+          ADD COLUMN IF NOT EXISTS launched_at TEXT`);
+      for (const name of COLLECTIONS) {
+        await pool.query(
+          `CREATE TABLE IF NOT EXISTS ${name} (
+             id TEXT PRIMARY KEY,
+             data JSONB NOT NULL,
+             created_at TIMESTAMPTZ DEFAULT now()
+           )`
+        );
+      }
       await pool.query(`
         CREATE TABLE IF NOT EXISTS audit_log (
           id BIGSERIAL PRIMARY KEY,
@@ -298,6 +324,20 @@ function createStore(options) {
         );
         if (rows[0].count === 0 && seedMedicines.length > 0) {
           await insertMany(client, seedMedicines);
+        }
+        for (const name of COLLECTIONS) {
+          const existing = await client.query(
+            `SELECT COUNT(*)::int AS count FROM ${name}`
+          );
+          if (existing.rows[0].count === 0) {
+            for (const item of seedCollections[name]) {
+              await client.query(
+                `INSERT INTO ${name} (id, data) VALUES ($1, $2)
+                 ON CONFLICT (id) DO NOTHING`,
+                [text(item.id), JSON.stringify(item)]
+              );
+            }
+          }
         }
         await client.query("COMMIT");
       } catch (err) {
@@ -329,6 +369,11 @@ function createStore(options) {
             ? initPostgres()
             : Promise.resolve().then(() => {
                 memMedicines = seedMedicines.map(normalizeMedicine);
+                memCollections = {
+                  jobs: seedCollections.jobs.map((x) => ({ ...x })),
+                  articles: seedCollections.articles.map((x) => ({ ...x })),
+                  videos: seedCollections.videos.map((x) => ({ ...x })),
+                };
                 memAudit = [];
                 memAuditSeq = 0;
               });
@@ -424,6 +469,66 @@ function createStore(options) {
       return rows.length ? rowToMedicine(rows[0]) : null;
     },
 
+    // ---- homepage content collections (jobs / articles / videos) ----
+    async listCollection(name) {
+      await store.init();
+      if (!COLLECTIONS.includes(name)) throw new Error("Unknown collection: " + name);
+      if (mode === "memory") return memCollections[name].map((x) => ({ ...x }));
+      const { rows } = await pool.query(`SELECT data FROM ${name} ORDER BY created_at ASC, id ASC`);
+      return rows.map((r) => (typeof r.data === "string" ? JSON.parse(r.data) : r.data));
+    },
+
+    async insertCollection(name, item) {
+      await store.init();
+      if (!COLLECTIONS.includes(name)) throw new Error("Unknown collection: " + name);
+      const record = { ...item, id: text(item.id) };
+      if (mode === "memory") {
+        if (memCollections[name].some((x) => x.id === record.id)) throw new Error(name + " id already exists: " + record.id);
+        memCollections[name].push(record);
+        return { ...record };
+      }
+      const { rows } = await pool.query(
+        `INSERT INTO ${name} (id, data) VALUES ($1, $2) RETURNING data`,
+        [record.id, JSON.stringify(record)]
+      );
+      return typeof rows[0].data === "string" ? JSON.parse(rows[0].data) : rows[0].data;
+    },
+
+    async updateCollection(name, id, patch) {
+      await store.init();
+      if (!COLLECTIONS.includes(name)) throw new Error("Unknown collection: " + name);
+      const key = text(id);
+      if (mode === "memory") {
+        const index = memCollections[name].findIndex((x) => x.id === key);
+        if (index === -1) return null;
+        memCollections[name][index] = { ...memCollections[name][index], ...(patch || {}), id: key };
+        return { ...memCollections[name][index] };
+      }
+      const existing = await pool.query(`SELECT data FROM ${name} WHERE id = $1`, [key]);
+      if (!existing.rows.length) return null;
+      const current = typeof existing.rows[0].data === "string" ? JSON.parse(existing.rows[0].data) : existing.rows[0].data;
+      const merged = { ...current, ...(patch || {}), id: key };
+      const { rows } = await pool.query(
+        `UPDATE ${name} SET data = $2 WHERE id = $1 RETURNING data`,
+        [key, JSON.stringify(merged)]
+      );
+      return rows.length ? (typeof rows[0].data === "string" ? JSON.parse(rows[0].data) : rows[0].data) : null;
+    },
+
+    async deleteCollection(name, id) {
+      await store.init();
+      if (!COLLECTIONS.includes(name)) throw new Error("Unknown collection: " + name);
+      const key = text(id);
+      if (mode === "memory") {
+        const index = memCollections[name].findIndex((x) => x.id === key);
+        if (index === -1) return null;
+        const [removed] = memCollections[name].splice(index, 1);
+        return { ...removed };
+      }
+      const { rows } = await pool.query(`DELETE FROM ${name} WHERE id = $1 RETURNING data`, [key]);
+      return rows.length ? (typeof rows[0].data === "string" ? JSON.parse(rows[0].data) : rows[0].data) : null;
+    },
+
     async listAudit(limit = 200) {
       await store.init();
       const n = Number(limit);
@@ -464,13 +569,18 @@ function createStore(options) {
 
     // Replace all medicines with the given seed. The audit log is kept;
     // the caller records the reset itself via addAudit(). Returns the count.
-    async reset(seed) {
+    async reset(seed, collections) {
       await store.init();
       const medicines = (Array.isArray(seed) ? seed : []).map(
         normalizeMedicine
       );
       if (mode === "memory") {
         memMedicines = medicines;
+        if (collections) {
+          for (const name of COLLECTIONS) {
+            if (Array.isArray(collections[name])) memCollections[name] = collections[name].map((x) => ({ ...x }));
+          }
+        }
         return memMedicines.length;
       }
       const client = await pool.connect();
@@ -478,6 +588,18 @@ function createStore(options) {
         await client.query("BEGIN");
         await client.query("TRUNCATE TABLE medicines");
         await insertMany(client, medicines);
+        if (collections) {
+          for (const name of COLLECTIONS) {
+            if (!Array.isArray(collections[name])) continue;
+            await client.query(`TRUNCATE TABLE ${name}`);
+            for (const item of collections[name]) {
+              await client.query(
+                `INSERT INTO ${name} (id, data) VALUES ($1, $2) ON CONFLICT (id) DO NOTHING`,
+                [text(item.id), JSON.stringify(item)]
+              );
+            }
+          }
+        }
         await client.query("COMMIT");
       } catch (err) {
         await client.query("ROLLBACK").catch(() => {});

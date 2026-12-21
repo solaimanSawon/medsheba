@@ -130,6 +130,72 @@ async function main() {
       assert.ok(appJs.includes("তথ্যসূত্র") || indexHtml.includes("তথ্যসূত্র"));
     });
 
+    r = await get("/api/new-brands?limit=8");
+    check("newly launched brands", () => {
+      assert.strictEqual(r.body.medicines.length, 8);
+      assert.ok(r.body.medicines.every((m) => /^\d{4}-\d{2}$/.test(m.launchedAt)));
+      const months = r.body.medicines.map((m) => m.launchedAt);
+      assert.deepStrictEqual(months, [...months].sort().reverse());
+    });
+
+    r = await get("/api/medicines?sort=newest&limit=5");
+    check("medicines sort newest", () => assert.ok(r.body.medicines[0].launchedAt >= r.body.medicines[4].launchedAt));
+
+    r = await get("/api/jobs");
+    check("jobs list bilingual + future deadline", () => {
+      assert.ok(r.body.total >= 8);
+      assert.ok(r.body.jobs.every((j) => j.company && j.titleEn && j.titleBn && j.deadline));
+    });
+    const jobId = r.body.jobs[0].id;
+    r = await get("/api/jobs/" + jobId);
+    check("job detail", () => assert.ok(r.body.job.descriptionEn && r.body.job.requirementsEn));
+    r = await get("/api/jobs?company=" + encodeURIComponent("Square Pharmaceuticals"));
+    check("jobs filter company", () => assert.ok(r.body.jobs.every((j) => j.company === "Square Pharmaceuticals")));
+
+    r = await get("/api/videos");
+    check("videos list", () => { assert.ok(r.body.total >= 6); assert.ok(r.body.videos.every((v) => v.titleBn && v.query)); });
+
+    r = await get("/api/articles");
+    check("articles list", () => { assert.ok(r.body.total >= 6); assert.ok(r.body.articles.every((a) => a.titleBn && a.excerptEn)); });
+    const articleId = r.body.articles[0].id;
+    r = await get("/api/articles/" + articleId);
+    check("article detail body both languages", () => {
+      assert.ok(r.body.article.bodyEn.length >= 3);
+      assert.ok(/[\u0980-\u09FF]/.test(r.body.article.bodyBn[0]));
+    });
+
+    r = await get("/api/health-days");
+    check("health days upcoming sorted", () => {
+      assert.ok(r.body.total >= 15);
+      assert.ok(r.body.next && r.body.next.daysUntil >= 0);
+      const days = r.body.healthDays.map((d) => d.daysUntil);
+      assert.deepStrictEqual(days, [...days].sort((a, b) => a - b));
+      assert.ok(r.body.healthDays.every((d) => d.nameBn));
+    });
+    r = await get("/api/health-days?month=12");
+    check("health days month filter", () => assert.ok(r.body.healthDays.every((d) => d.month === 12)));
+
+    res = await fetch(base + "/api/jobs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ company: "X", titleEn: "Y" }) });
+    check("job create denied without login", () => assert.strictEqual(res.status, 403));
+    res = await fetch(base + "/api/articles", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ titleEn: "Y" }) });
+    check("article create denied without login", () => assert.strictEqual(res.status, 403));
+
+    res = await fetch(base + "/api/jobs", { method: "POST", headers: auth, body: JSON.stringify({ company: "Test Pharma", titleEn: "Test Role", titleBn: "পরীক্ষা পদ", deadline: "2027-01-31" }) });
+    const createdJob = await res.json();
+    check("admin job create", () => { assert.strictEqual(res.status, 201); assert.ok(createdJob.job.id); });
+    res = await fetch(base + "/api/jobs/" + createdJob.job.id, { method: "PUT", headers: auth, body: JSON.stringify({ locationEn: "Khulna" }) });
+    const updatedJob = await res.json();
+    check("admin job update", () => assert.strictEqual(updatedJob.job.locationEn, "Khulna"));
+    res = await fetch(base + "/api/jobs/" + createdJob.job.id, { method: "DELETE", headers: auth });
+    check("admin job delete", () => assert.strictEqual(res.status, 200));
+
+    check("homepage feature sections in frontend", () => {
+      for (const text of ["Newly Launched Brands", "নতুন চালু হওয়া ব্র্যান্ড", "Health & Pharma Jobs", "স্বাস্থ্য ও ফার্মা চাকরি", "Featured Videos", "নির্বাচিত ভিডিও", "Featured News & Articles", "নির্বাচিত খবর ও প্রবন্ধ", "International Health Days", "আন্তর্জাতিক স্বাস্থ্য দিবস"]) {
+        assert.ok(appJs.includes(text), text);
+      }
+      assert.ok(indexHtml.includes("#/jobs") && indexHtml.includes("#/articles"));
+    });
+
     console.log("\n" + passed + " tests passed");
   } finally {
     server.close();
