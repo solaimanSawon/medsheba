@@ -1,31 +1,30 @@
 #!/usr/bin/env node
 /*
- * Bulk-import a free Bangladesh medicine catalog into PostgreSQL.
+ * Import the BDMedData / DGDA medicine catalog into MedSheba.
  *
  * Source & license: BDMedData is released under CC0 (public domain
  * dedication) — https://ccds.ai/projects/BDMedData — derived from the
  * DGDA (Directorate General of Drug Administration, Bangladesh) public
- * registry. Enriched HuggingFace mirror (CC0):
- * https://huggingface.co/datasets/medrxbangladesh/bangladesh-dgda-medicines-enriched
+ * registry. Enriched HuggingFace dataset (CC0, 33,038 human allopathic
+ * medicines): https://huggingface.co/datasets/medrxbangladesh/bangladesh-dgda-medicines-enriched
  * CC0 allows free use including commercially; attribution to BDMedData /
- * DGDA is kept here and in the README as good practice.
- * Intended source: BDMedData / DGDA-derived open datasets (CC0) published on
- * HuggingFace/GitHub — brand, generic, strength, dosage form, manufacturer
- * and price for tens of thousands of Bangladeshi brands. Download the CSV or
- * JSON export yourself, then run:
- *
- *   DATABASE_URL=postgres://... node scripts/import-bdmeddata.js path/to/data.csv
- *   DATABASE_URL=postgres://... node scripts/import-bdmeddata.js path/to/data.json --dry-run
- *
- * Rows land in a separate `catalog_medicines` table (catalog-only: no
- * monograph text), so the curated detailed `medicines` table is untouched.
- * Attribution: keep the dataset's CC0/source note in your deployment credits.
+ * DGDA is kept here, in the README and on the site References page.
  * Do NOT scrape MedEx or other commercial sites for this data.
- * Monograph detail (pharmacology, interactions, ...) can be enriched later
- * from free sources such as openFDA, DailyMed and RxNorm APIs.
+ *
+ * Usage (posts batches to the live admin import API, so the database
+ * secret never leaves Vercel):
+ *   node scripts/import-bdmeddata.js                 # download + import to live
+ *   node scripts/import-bdmeddata.js data.csv        # import a local CSV/JSON
+ *   node scripts/import-bdmeddata.js --dry-run       # download + clean only
+ * Env: MEDSHEBA_URL (default https://medsheba.vercel.app),
+ *      ADMIN_EMAIL / ADMIN_PASSWORD (demo admin defaults).
+ * Resumable: server upserts by deterministic id, re-running is safe.
  */
 "use strict";
 const fs = require("fs");
+
+const DATASET_URL =
+  "https://huggingface.co/datasets/medrxbangladesh/bangladesh-dgda-medicines-enriched/resolve/main/bangladesh-dgda-medicines-enriched.csv";
 
 function parseCsv(text) {
   const rows = [];
@@ -50,83 +49,97 @@ function parseCsv(text) {
   });
 }
 
-function pick(obj, names) {
-  for (const n of names) {
-    for (const k of Object.keys(obj)) {
-      if (k.toLowerCase().replace(/[^a-z]/g, "") === n) return String(obj[k] || "").trim();
-    }
-  }
-  return "";
-}
-
 function normalize(row) {
-  const priceRaw = pick(row, ["price", "unitprice", "mrp", "packprice"]);
+  const price = Number(row.retail_price_bdt ?? row.price);
   return {
-    brand: pick(row, ["brand", "brandname", "name", "medicine", "tradename"]),
-    generic: pick(row, ["generic", "genericname", "composition"]),
-    strength: pick(row, ["strength", "dosage", "power"]),
-    form: pick(row, ["form", "dosageform", "type", "presentation"]),
-    manufacturer: pick(row, ["manufacturer", "company", "manufacturername", "producer"]),
-    pack: pick(row, ["pack", "packsize", "package"]),
-    price: Number(String(priceRaw).replace(/[^0-9.]/g, "")) || 0,
+    brand: String(row.brand_name ?? row.brand ?? "").trim(),
+    generic: String(row.generic_name ?? row.generic ?? "").trim(),
+    genericClean: String(row.generic_name_clean ?? row.generic_name ?? row.generic ?? "").toLowerCase().trim(),
+    strength: String(row.strength ?? "").trim(),
+    form: String(row.dosage_form ?? row.form ?? "").trim(),
+    manufacturer: String(row.manufacturer ?? "").trim(),
+    price: Number.isFinite(price) && price > 0 ? price : null,
+    drugClass: String(row.drug_class_common ?? row.drugClass ?? "").trim(),
+    safetyNote: String(row.prescription_safety_note ?? row.safetyNote ?? "").trim(),
   };
 }
 
+function cleanRows(raw) {
+  const seen = new Set();
+  const out = [];
+  let excludedRawMaterials = 0;
+  for (const item of raw) {
+    const r = normalize(item);
+    if (!r.brand || !r.generic || !r.manufacturer) continue;
+    if (/^raw materials$/i.test(r.form)) { excludedRawMaterials++; continue; }
+    const key = [r.brand, r.generic, r.strength, r.form, r.manufacturer].join("|").toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(r);
+  }
+  return { rows: out, excludedRawMaterials };
+}
+
 async function main() {
-  const file = process.argv[2];
-  const dryRun = process.argv.includes("--dry-run");
-  if (!file) {
-    console.error("Usage: DATABASE_URL=... node scripts/import-bdmeddata.js <data.csv|data.json> [--dry-run]");
-    process.exit(1);
+  const args = process.argv.slice(2);
+  const dryRun = args.includes("--dry-run");
+  const file = args.find((a) => !a.startsWith("--"));
+  let text;
+  if (file) {
+    text = fs.readFileSync(file, "utf8");
+    console.log("Reading local file:", file);
+  } else {
+    console.log("Downloading CC0 dataset:", DATASET_URL);
+    const res = await fetch(DATASET_URL);
+    if (!res.ok) throw new Error("Dataset download failed: HTTP " + res.status);
+    text = await res.text();
   }
-  const text = fs.readFileSync(file, "utf8");
-  const raw = file.endsWith(".json") ? JSON.parse(text) : parseCsv(text);
-  const rows = (Array.isArray(raw) ? raw : raw.data || []).map(normalize).filter((r) => r.brand && r.generic);
-  console.log(`Parsed ${rows.length} catalog rows from ${file}`);
-  console.log("Sample:", rows.slice(0, 3));
-  if (dryRun) { console.log("Dry run — nothing written."); return; }
-  if (!process.env.DATABASE_URL) {
-    console.error("DATABASE_URL is required (use --dry-run to preview).");
-    process.exit(1);
-  }
-  const { Pool } = require("pg");
-  const pool = new Pool({
-    connectionString: process.env.DATABASE_URL,
-    max: 3,
-    ssl: /neon\.tech|sslmode=require/.test(process.env.DATABASE_URL) ? { rejectUnauthorized: false } : undefined,
+  const raw = file && file.endsWith(".json") ? JSON.parse(text) : parseCsv(text);
+  const { rows, excludedRawMaterials } = cleanRows(Array.isArray(raw) ? raw : raw.data || []);
+  console.log(`Downloaded/parsed ${raw.length} rows; cleaned ${rows.length} (excluded ${excludedRawMaterials} Raw Materials, deduped).`);
+  console.log("Sample:", rows.slice(0, 2));
+  if (dryRun) { console.log("Dry run — nothing imported."); return; }
+
+  const base = (process.env.MEDSHEBA_URL || "https://medsheba.vercel.app").replace(/\/$/, "");
+  const loginRes = await fetch(base + "/api/auth/login", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      email: process.env.ADMIN_EMAIL || "admin@medsheba.app",
+      password: process.env.ADMIN_PASSWORD || "Admin@123",
+    }),
   });
-  await pool.query(`CREATE TABLE IF NOT EXISTS catalog_medicines (
-    id BIGSERIAL PRIMARY KEY, brand TEXT, generic TEXT, strength TEXT,
-    form TEXT, manufacturer TEXT, pack TEXT, price NUMERIC,
-    source TEXT DEFAULT 'BDMedData (CC0)', imported_at TIMESTAMPTZ DEFAULT now())`);
-  const client = await pool.connect();
-  try {
-    await client.query("BEGIN");
-    for (let i = 0; i < rows.length; i += 500) {
-      const chunk = rows.slice(i, i + 500);
-      const values = [];
-      const params = [];
-      chunk.forEach((r, j) => {
-        const base = j * 7;
-        values.push(`($${base + 1},$${base + 2},$${base + 3},$${base + 4},$${base + 5},$${base + 6},$${base + 7})`);
-        params.push(r.brand, r.generic, r.strength, r.form, r.manufacturer, r.pack, r.price);
-      });
-      await client.query(
-        `INSERT INTO catalog_medicines (brand, generic, strength, form, manufacturer, pack, price) VALUES ${values.join(",")}`,
-        params
-      );
-      console.log(`Inserted ${Math.min(i + 500, rows.length)}/${rows.length}`);
+  if (!loginRes.ok) throw new Error("Admin login failed: HTTP " + loginRes.status);
+  const { token } = await loginRes.json();
+
+  const batchSize = 1000;
+  let catalogTotal = 0;
+  for (let i = 0; i < rows.length; i += batchSize) {
+    const batch = rows.slice(i, i + batchSize);
+    let lastError;
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      try {
+        const res = await fetch(base + "/api/admin/catalog/import", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+          body: JSON.stringify({ rows: batch }),
+        });
+        const body = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error("HTTP " + res.status + " " + (body.error || ""));
+        catalogTotal = body.catalogTotal;
+        lastError = null;
+        break;
+      } catch (err) {
+        lastError = err;
+        console.log(`Batch at ${i} attempt ${attempt} failed: ${err.message}`);
+        await new Promise((r) => setTimeout(r, 2000 * attempt));
+      }
     }
-    await client.query("COMMIT");
-  } catch (e) {
-    await client.query("ROLLBACK");
-    throw e;
-  } finally {
-    client.release();
-    await pool.end();
+    if (lastError) throw lastError;
+    console.log(`Imported ${Math.min(i + batchSize, rows.length)}/${rows.length} — catalog total ${catalogTotal}`);
   }
-  console.log("Done. Catalog rows are in catalog_medicines; curated medicines table untouched.");
+  const health = await (await fetch(base + "/health")).json();
+  console.log("Done. Health:", health);
 }
 
 if (require.main === module) main().catch((e) => { console.error(e); process.exit(1); });
-module.exports = { parseCsv, normalize };
+module.exports = { parseCsv, normalize, cleanRows, DATASET_URL };

@@ -8,7 +8,7 @@ const health = require("./health");
 const extras = require("./extras");
 
 const app = express();
-app.use(express.json({ limit: "256kb" }));
+app.use(express.json({ limit: "2mb" }));
 app.use(express.static(path.join(__dirname, "public")));
 
 // PostgreSQL when DATABASE_URL is set (Neon on Vercel), otherwise in-memory
@@ -70,20 +70,28 @@ const wrap = (fn) => (req, res) => fn(req, res).catch((err) => {
 
 async function healthHandler(req, res) {
   const h = await store.health();
-  res.status(h.ok ? 200 : 503).json({ ok: h.ok, app: "MedSheba", db: h.mode, medicines: h.medicines || 0, ...(h.ok ? {} : { error: h.error }) });
+  res.status(h.ok ? 200 : 503).json({ ok: h.ok, app: "MedSheba", db: h.mode, medicines: h.medicines || 0, catalog: h.catalog || 0, totalMedicines: (h.medicines || 0) + (h.catalog || 0), ...(h.ok ? {} : { error: h.error }) });
 }
 app.get("/health", wrap(healthHandler));
 app.get("/api/health", wrap(healthHandler));
 
 app.get("/api/stats", wrap(async (req, res) => {
   const medicines = await store.listMedicines();
+  const cat = await store.catalogStats().catch(() => ({ catalog: 0, genericNames: [], manufacturerNames: [], forms: [] }));
+  const genericSet = new Set(medicines.map((m) => m.generic.toLowerCase()));
+  for (const g of cat.genericNames || []) genericSet.add(g);
+  const manufacturerSet = new Set(medicines.map((m) => m.manufacturer));
+  for (const m of cat.manufacturerNames || []) manufacturerSet.add(m);
   res.json({
-    medicines: medicines.length,
-    generics: new Set(medicines.map((m) => m.generic)).size,
-    manufacturers: new Set(medicines.map((m) => m.manufacturer)).size,
+    medicines: medicines.length + (cat.catalog || 0),
+    curated: medicines.length,
+    catalog: cat.catalog || 0,
+    generics: genericSet.size,
+    manufacturers: Math.max(manufacturerSet.size, cat.catalogManufacturers || 0),
     classes: CLASSES.length,
-    forms: [...new Set(medicines.map((m) => m.form))].sort(),
+    forms: [...new Set([...medicines.map((m) => m.form), ...(cat.forms || [])])].sort(),
     db: store.mode,
+    catalogSource: "BDMedData (CC0)",
   });
 }));
 
@@ -107,7 +115,14 @@ app.get("/api/search/suggest", wrap(async (req, res) => {
     }
     if (out.length >= 10) break;
   }
-  res.json({ suggestions: out.slice(0, 10) });
+  const catalogSuggestions = await store.suggestCatalog(q, 8).catch(() => []);
+  const merged = [...out];
+  const keys = new Set(merged.map((x) => x.type + ":" + x.label.toLowerCase()));
+  for (const cs of catalogSuggestions) {
+    const key = cs.type + ":" + cs.label.toLowerCase();
+    if (!keys.has(key)) { keys.add(key); merged.push(cs); }
+  }
+  res.json({ suggestions: merged.slice(0, 10) });
 }));
 
 app.get("/api/medicines", wrap(async (req, res) => {
@@ -127,8 +142,30 @@ app.get("/api/medicines", wrap(async (req, res) => {
   else if (sort === "popular") list.sort((a, b) => Number(b.popular) - Number(a.popular) || a.brand.localeCompare(b.brand));
   else if (sort === "newest") list.sort((a, b) => String(b.launchedAt || "").localeCompare(String(a.launchedAt || "")) || a.brand.localeCompare(b.brand));
   else list.sort((a, b) => a.brand.localeCompare(b.brand));
-  const total = list.length;
-  res.json({ total, page, limit, pages: Math.max(1, Math.ceil(total / limit)), medicines: list.slice((page - 1) * limit, page * limit).map(publicMed) });
+  // Merge BDMedData catalog brands after curated (rich-detail) results.
+  // Catalog is searched in SQL with LIMIT, never loaded fully into memory.
+  let catalogTotal = 0;
+  let catalogPage = [];
+  const includeCatalog = sort !== "popular" && sort !== "newest";
+  if (includeCatalog) {
+    const curatedTotal = list.length;
+    const offset = Math.max(0, (page - 1) * limit - curatedTotal);
+    const need = Math.max(0, page * limit - curatedTotal) - offset;
+    const cat = await store.searchCatalog({
+      search, form, manufacturer, generic, drugClass,
+      sort: sort === "price-asc" || sort === "price-desc" ? sort : "name",
+      limit: Math.max(1, need), offset,
+    }).catch(() => ({ total: 0, medicines: [] }));
+    catalogTotal = cat.total;
+    catalogPage = need > 0 ? cat.medicines : [];
+  }
+  const curatedSlice = list.slice((page - 1) * limit, page * limit).map(publicMed);
+  const total = list.length + catalogTotal;
+  res.json({
+    total, curatedTotal: list.length, catalogTotal, page, limit,
+    pages: Math.max(1, Math.ceil(total / limit)),
+    medicines: [...curatedSlice, ...catalogPage].slice(0, limit),
+  });
 }));
 
 app.get("/api/new-brands", wrap(async (req, res) => {
@@ -400,6 +437,48 @@ app.post("/api/calculators", (req, res) => {
     disclaimer: HEALTH_DISCLAIMER,
   });
 });
+
+
+// ---- BDMedData catalog (CC0): tens of thousands of brands ----
+app.get("/api/catalog", wrap(async (req, res) => {
+  const page = Math.max(1, parseInt(req.query.page || "1", 10));
+  const limit = Math.min(60, Math.max(1, parseInt(req.query.limit || "24", 10)));
+  const cat = await store.searchCatalog({
+    search: req.query.search || "", form: req.query.form || "",
+    manufacturer: req.query.manufacturer || "", generic: req.query.generic || "",
+    sort: req.query.sort || "name", limit, offset: (page - 1) * limit,
+  });
+  res.json({ total: cat.total, page, limit, pages: Math.max(1, Math.ceil(cat.total / limit)), medicines: cat.medicines, source: "BDMedData (CC0)" });
+}));
+
+app.get("/api/catalog/:id", wrap(async (req, res) => {
+  const medicine = await store.getCatalog(req.params.id);
+  if (!medicine) return res.status(404).json({ error: "Catalog medicine not found" });
+  const medicines = await store.listMedicines();
+  const genericClean = (medicine.genericClean || medicine.generic).toLowerCase();
+  const monograph = medicines.find((m) => m.generic.toLowerCase() === genericClean) || null;
+  const curatedAlternatives = medicines.filter((m) => m.generic.toLowerCase() === genericClean)
+    .sort((a, b) => a.price - b.price).map(publicMed);
+  const alt = await store.catalogAlternates(genericClean, 50).catch(() => ({ total: 0, medicines: [] }));
+  const alternatives = alt.medicines
+    .map((m) => ({ ...m, sameStrengthForm: m.strength === medicine.strength && m.form === medicine.form }))
+    .sort((a, b) => Number(b.sameStrengthForm) - Number(a.sameStrengthForm) || (a.price || 1e12) - (b.price || 1e12));
+  res.json({
+    medicine, monograph: monograph ? publicMed(monograph) : null,
+    curatedAlternatives, alternatives, alternativesTotal: alt.total,
+    cheapestId: alternatives.filter((m) => m.price > 0).sort((a, b) => a.price - b.price)[0]?.id || null,
+    source: "BDMedData (CC0), derived from DGDA public registry",
+    priceNote: "Listed price from source dataset where available; verify with pharmacy before buying.",
+  });
+}));
+
+app.post("/api/admin/catalog/import", requireAdmin, wrap(async (req, res) => {
+  const rows = Array.isArray(req.body?.rows) ? req.body.rows : [];
+  if (!rows.length) return res.status(400).json({ error: "rows array is required" });
+  if (rows.length > 2000) return res.status(400).json({ error: "Batch too large, max 2000 rows" });
+  const result = await store.importCatalog(rows);
+  res.json({ ok: true, received: result.received, catalogTotal: result.total, source: "BDMedData (CC0)" });
+}));
 
 app.post("/api/auth/login", (req, res) => {
   const { email, password } = req.body || {};

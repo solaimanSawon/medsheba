@@ -88,8 +88,8 @@ const I18N = {
     dataSourcesTitle: "Data Sources",
     dsSeedTitle: "Current demo catalogue",
     dsSeed: "The current demo seed contains original, own-word summaries of public pharmacology facts, factual brand, generic and company identifiers, and sample demo prices. Nothing has been copied or scraped from MedEx or any other copyrighted website.",
-    dsBulkTitle: "Optional bulk catalogue source",
-    dsBulk: "A larger catalogue can be built from BDMedData (CC0), which is derived from the DGDA public registry. It is available as a project page and as a dataset on Hugging Face, both under CC0; please keep the attribution to BDMedData / the DGDA public registry when reusing it.",
+    dsBulkTitle: "Bulk catalogue source (imported)",
+    dsBulk: "The large brand catalogue on this site is imported from BDMedData (CC0) via the enriched Hugging Face dataset, derived from the DGDA public registry. Attribution: BDMedData / DGDA public registry, CC0. Listed prices come from the source dataset and should be verified with a pharmacy.",
     dsMonoTitle: "Monograph enrichment sources",
     dsMono: "Medicine monograph details can be enriched from free public sources such as openFDA (public domain) and DailyMed / RxNorm from the U.S. National Library of Medicine (NLM), which are free to use.",
     dsDisclaimer: "Whatever the source, this site is a demo with sample prices and is not medical advice. Always verify medicine information with a doctor or pharmacist before use.",
@@ -120,9 +120,9 @@ const I18N = {
     refNote: "Current demo monographs are original summaries of public pharmacology facts with sample prices. Nothing has been copied from MedEx or any commercial website.",
     refDgdaWhat: "Official Bangladesh drug registry — brand, generic and company registration facts.",
     refDgdaLic: "Official public registry",
-    refBdmedWhat: "Open catalogue dataset derived from the DGDA public registry; optional bulk import source for brand/generic/company catalogue data.",
+    refBdmedWhat: "Open catalogue dataset derived from the DGDA public registry; the brand/generic/company catalogue on this site is imported from it.",
     refBdmedLic: "CC0 (public domain dedication); attribution appreciated",
-    refHfWhat: "Enriched version of the DGDA-derived medicine dataset, for optional bulk catalogue import.",
+    refHfWhat: "Enriched DGDA-derived medicine dataset actually imported into this site\u2019s catalog (brand, generic, strength, form, manufacturer, listed price).",
     refHfLic: "CC0 (public domain dedication); attribution appreciated",
     refFdaWhat: "U.S. FDA drug label, adverse event and related data, used only as a free source for monograph enrichment.",
     refFdaLic: "Public domain",
@@ -151,7 +151,7 @@ const I18N = {
     healthDaysTitle: "International Health Days", healthDaysSub2: "Upcoming observance days, soonest first.",
     nextHealthDay: "Next health day", inDays: "in {n} day(s)", today: "Today",
     allMonths: "All months", launched: "Launched",
-    sortNewest: "Newest first",
+    sortNewest: "Newest first", navMore: "More", catalogBadge: "BDMedData catalog", listedPrice: "listed price", priceNotListed: "Price not listed", catalogSourceNote: "Catalog data imported from BDMedData (CC0), derived from the DGDA public registry. Listed price from the source dataset where available — verify with a pharmacy before buying.", catalogMonograph: "Generic monograph", menuLabel: "Menu",
   },
   bn: {
     brandTagline: "বাংলাদেশের ওষুধ নির্দেশিকা", navHome: "হোম", navMedicines: "ওষুধ",
@@ -300,7 +300,7 @@ const I18N = {
     healthDaysTitle: "আন্তর্জাতিক স্বাস্থ্য দিবস", healthDaysSub2: "আসন্ন পালনীয় দিবস, সবচেয়ে কাছেরটি আগে।",
     nextHealthDay: "পরবর্তী স্বাস্থ্য দিবস", inDays: "{n} দিনে", today: "আজ",
     allMonths: "সব মাস", launched: "চালু",
-    sortNewest: "নতুন আগে",
+    sortNewest: "নতুন আগে", navMore: "আরও", catalogBadge: "BDMedData ক্যাটালগ", listedPrice: "তালিকাভুক্ত দাম", priceNotListed: "দাম তালিকায় নেই", catalogSourceNote: "ক্যাটালগ তথ্য BDMedData (CC0) থেকে আমদানি করা, যা DGDA সর্বজনীন রেজিস্ট্রি থেকে তৈরি। দাম থাকলে তা উৎস ডেটাসেটের তালিকাভুক্ত দাম — কেনার আগে ফার্মেসিতে যাচাই করুন।", catalogMonograph: "জেনেরিক মনোগ্রাফ", menuLabel: "মেনু",
   },
 };
 let lang = localStorage.getItem("medsheba-lang") === "bn" ? "bn" : "en";
@@ -532,17 +532,17 @@ function medCard(m, cheapestId) {
       <div>
         <h3><a href="#/medicine/${esc(m.id)}">${esc(m.brand)}</a></h3>
         <div class="generic">${esc(t("genericLabel"))}: ${esc(m.generic)} · ${esc(m.strength)} · ${esc(m.form)}</div>
-        <span class="badge">${esc(m.drugClass)}</span>
+        ${m.drugClass ? `<span class="badge">${esc(m.drugClass)}</span>` : ""}${m.catalog ? ` <span class="badge catalog-badge">${esc(t("catalogBadge"))}</span>` : ""}
         ${cheapestId === m.id ? `<span class="badge cheapest">${esc(t("lowestSample"))}</span>` : ""}
       </div>
       <button class="bookmark ${isBookmarked(m.id) ? "active" : ""}" data-bookmark="${esc(m.id)}" title="${esc(t("bookmark"))}" aria-label="${esc(t("bookmark"))} ${esc(m.brand)}">★</button>
     </div>
     <div class="generic">${esc(t("manufacturerLabel"))}: ${esc(m.manufacturer)} · ${esc(m.packSize || m.pack || "")}</div>
-    <div class="price">${taka(m.price)} <small>${esc(t("samplePrice"))}${hasPrice(m.unitPrice) ? ` · ${esc(t("unitPrice"))} ${taka(m.unitPrice)}` : ""}</small></div>
+    <div class="price">${hasPrice(m.price) ? taka(m.price) : esc(t("priceNotListed"))} <small>${esc(m.catalog ? t("listedPrice") : t("samplePrice"))}${!m.catalog && hasPrice(m.unitPrice) ? ` · ${esc(t("unitPrice"))} ${taka(m.unitPrice)}` : ""}</small></div>
     <div class="card-actions">
       <a class="btn small" href="#/medicine/${esc(m.id)}">${esc(t("details"))}</a>
       <a class="btn small ghost-dark" href="#/alternates/${esc(m.id)}">${esc(t("alternateBrands"))}</a>
-      <a class="btn small ghost-dark" href="#/compare/${encodeURIComponent(m.generic)}">${esc(t("comparePrices"))}</a>
+      ${m.catalog ? "" : `<a class="btn small ghost-dark" href="#/compare/${encodeURIComponent(m.generic)}">${esc(t("comparePrices"))}</a>`}
     </div>
   </article>`;
 }
@@ -581,9 +581,9 @@ async function viewHome() {
     </div>
   </section>
   <section class="stats">
-    <div class="stat"><b>${stats.medicines}</b><span>${esc(t("statMedicines"))}</span></div>
-    <div class="stat"><b>${stats.generics}</b><span>${esc(t("statGenerics"))}</span></div>
-    <div class="stat"><b>${stats.manufacturers}</b><span>${esc(t("statManufacturers"))}</span></div>
+    <div class="stat"><b>${Number(stats.medicines).toLocaleString("en-IN")}</b><span>${esc(t("statMedicines"))}</span></div>
+    <div class="stat"><b>${Number(stats.generics).toLocaleString("en-IN")}</b><span>${esc(t("statGenerics"))}</span></div>
+    <div class="stat"><b>${Number(stats.manufacturers).toLocaleString("en-IN")}</b><span>${esc(t("statManufacturers"))}</span></div>
     <div class="stat"><b>${stats.classes}</b><span>${esc(t("statClasses"))}</span></div>
   </section>
   <section class="section">
@@ -731,13 +731,64 @@ function altTable(alternatives, cheapestId, currentId) {
       <td>${esc(m.strength)} · ${esc(m.form)}</td><td>${esc(m.manufacturer)}</td>
       <td>${hasPrice(m.unitPrice) ? "<strong>" + taka(m.unitPrice) + "</strong>" : "—"}</td>
       <td>${hasPrice(m.stripPrice) ? taka(m.stripPrice) : "—"}</td>
-      <td><strong>${taka(m.price)}</strong><br><small class="muted">${esc(m.packSize || m.pack || "")}</small></td></tr>`).join("")}</tbody></table></div>`;
+      <td>${hasPrice(m.price) ? "<strong>" + taka(m.price) + "</strong>" : "—"}<br><small class="muted">${esc(m.packSize || m.pack || (m.catalog ? t("catalogBadge") : ""))}</small></td></tr>`).join("")}</tbody></table></div>`;
 }
 
 const detailSection = (title, body) => body ? `<section class="detail-section"><h2>${esc(title)}</h2>${body}</section>` : "";
 const para = (text) => text ? `<p>${esc(text)}</p>` : "";
 
+async function viewCatalogMedicine(id) {
+  const data = await api("/api/catalog/" + encodeURIComponent(id));
+  const m = data.medicine;
+  rememberViewed(m);
+  const mono = data.monograph;
+  const monoBody = mono ? `
+    ${detailSection(t("indications"), Array.isArray(mono.indications) && mono.indications.length ? `<ul class="bullet-list">${mono.indications.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>` : para(mono.indication))}
+    ${detailSection(t("pharmacology"), para(bnOr(mono, "pharmacology", mono.pharmacology)))}
+    ${detailSection(t("dosageAdmin"), para(lang === "bn" && mono.bn && mono.bn.dosage ? mono.bn.dosage : mono.dosageAdult) + `<p class="muted">${esc(t("dosageNote"))}</p>`)}
+    ${detailSection(t("interaction"), para(bnOr(mono, "interactions", mono.interactions)))}
+    ${detailSection(t("contraindications"), para(bnOr(mono, "contraindications", mono.contraindications)))}
+    ${detailSection(t("sideEffects"), para(bnOr(mono, "sideEffects", mono.sideEffects)))}
+    ${detailSection(t("pregnancyLactation"), para(bnOr(mono, "pregnancy", mono.pregnancyLactation || mono.pregnancy)))}
+    ${detailSection(t("precautionsWarnings"), para(bnOr(mono, "precautions", mono.precautions)))}
+    ${detailSection(t("storage"), para(bnOr(mono, "storage", mono.storage)))}` : "";
+  app.innerHTML = `
+    <p class="breadcrumb"><a href="#/">${esc(t("navHome"))}</a> / <a href="#/search">${esc(t("navMedicines"))}</a> / ${esc(m.brand)}</p>
+    <div class="detail-grid"><div>
+      <article class="card">
+        <div class="med-top"><div class="tile">${esc(initials(m.brand))}</div>
+          <div><h1 style="margin:0">${esc(m.brand)}</h1>
+          <div class="generic">${esc(t("genericLabel"))}: ${esc(m.generic)} · ${esc(m.strength)}</div>
+          <div class="generic">${esc(t("manufacturerLabel"))}: ${esc(m.manufacturer)}</div>
+          <span class="badge">${esc(m.form)}</span> ${m.drugClass ? `<span class="badge">${esc(m.drugClass)}</span>` : ""} <span class="badge catalog-badge">${esc(t("catalogBadge"))}</span></div>
+          <button class="bookmark ${isBookmarked(m.id) ? "active" : ""}" id="bmBtn" aria-label="${esc(t("bookmark"))} ${esc(m.brand)}">★</button>
+        </div>
+        ${m.safetyNote ? `<p class="notice">${esc(m.safetyNote)}</p>` : ""}
+        ${mono ? `<h2>${esc(t("catalogMonograph"))} — ${esc(mono.generic)}</h2>${monoBody}` : ""}
+        <p class="muted" style="font-size:13px;margin-top:16px">${esc(t("catalogSourceNote"))} <a href="#/references">${esc(t("seeReferences"))}</a></p>
+      </article>
+      <section class="section" id="alternatives">
+        <div class="section-head"><div><h2>${esc(t("alternativesTitle"))}</h2><p>${esc(t("alternatesCount", { n: data.alternativesTotal }))} · ${esc(m.generic)}</p></div></div>
+        ${altTable(data.alternatives, data.cheapestId, m.id)}
+      </section>
+    </div>
+    <aside class="card price-card">
+      <div class="price-rows"><div class="price-row main"><span>${esc(t("listedPrice"))}</span><strong>${hasPrice(m.price) ? taka(m.price) : esc(t("priceNotListed"))}</strong></div></div>
+      <dl class="kv">
+        <dt>${esc(t("brandCol"))}</dt><dd>${esc(m.brand)}</dd>
+        <dt>${esc(t("genericLabel"))}</dt><dd>${esc(m.generic)}</dd>
+        <dt>${esc(t("strengthLabel"))}</dt><dd>${esc(m.strength)}</dd>
+        <dt>${esc(t("formLabel"))}</dt><dd>${esc(m.form)}</dd>
+        <dt>${esc(t("companyLabel"))}</dt><dd>${esc(m.manufacturer)}</dd>
+      </dl>
+      <p class="muted" style="font-size:13px">${esc(t("catalogSourceNote"))}</p>
+      ${disclaimer()}
+    </aside></div>`;
+  document.getElementById("bmBtn").onclick = (e) => { toggleBookmark(m); e.currentTarget.classList.toggle("active", isBookmarked(m.id)); };
+}
+
 async function viewMedicine(id) {
+  if (String(id).startsWith("cat-")) return viewCatalogMedicine(id);
   const { medicine: m, alternatives, sameClass, cheapestId } = await api("/api/medicines/" + encodeURIComponent(id));
   rememberViewed(m);
   const bnIndication = lang === "bn" && m.bn && m.bn.indication;
@@ -816,6 +867,7 @@ async function viewMedicine(id) {
 }
 
 async function viewAlternates(id) {
+  if (String(id).startsWith("cat-")) { location.hash = "#/medicine/" + id; return; }
   const { medicine: m, alternatives, cheapestId } = await api("/api/medicines/" + encodeURIComponent(id));
   const seen = new Set();
   const all = [m, ...(alternatives || [])].filter((x) => x && !seen.has(x.id) && seen.add(x.id));
@@ -2023,5 +2075,48 @@ document.getElementById("themeBtn").onclick = () => {
 };
 document.querySelectorAll(".lang-btn").forEach((b) => { b.onclick = () => setLang(b.dataset.lang); });
 applyLang();
+
+// Header: More dropdown + mobile drawer + active link
+(function initHeader() {
+  const moreBtn = document.getElementById("moreBtn");
+  const moreMenu = document.getElementById("moreMenu");
+  const burger = document.getElementById("burgerBtn");
+  const drawer = document.getElementById("mobileDrawer");
+  function closeMore() { if (moreMenu) { moreMenu.hidden = true; moreBtn.setAttribute("aria-expanded", "false"); } }
+  if (moreBtn && moreMenu) {
+    moreBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const open = moreMenu.hidden;
+      moreMenu.hidden = !open;
+      moreBtn.setAttribute("aria-expanded", String(open));
+    });
+    moreMenu.addEventListener("click", () => closeMore());
+    document.addEventListener("click", (e) => { if (!moreMenu.contains(e.target)) closeMore(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeMore(); closeDrawer(); } });
+  }
+  function closeDrawer() {
+    if (drawer) { drawer.classList.remove("open"); drawer.hidden = true; burger.setAttribute("aria-expanded", "false"); document.body.classList.remove("drawer-open"); }
+  }
+  if (burger && drawer) {
+    burger.addEventListener("click", () => {
+      const open = drawer.hidden;
+      drawer.hidden = !open;
+      requestAnimationFrame(() => drawer.classList.toggle("open", open));
+      burger.setAttribute("aria-expanded", String(open));
+      document.body.classList.toggle("drawer-open", open);
+    });
+    drawer.addEventListener("click", (e) => { if (e.target.closest("a") || e.target.id === "drawerBackdrop") closeDrawer(); });
+  }
+  function markActive() {
+    const hash = location.hash || "#/";
+    document.querySelectorAll(".main-nav a, .more-menu a, .mobile-drawer a").forEach((a) => {
+      const href = a.getAttribute("href");
+      a.classList.toggle("active", href === hash || (href !== "#/" && hash.startsWith(href)));
+    });
+  }
+  window.addEventListener("hashchange", markActive);
+  markActive();
+})();
+
 window.addEventListener("hashchange", router);
 router();

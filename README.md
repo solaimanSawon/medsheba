@@ -10,7 +10,7 @@ A bilingual (English / বাংলা) medicine information website demo for Ba
 
 - **Bilingual EN / বাংলা** — header language toggle (persisted), all UI labels and medicine monograph summaries in both languages; brand/generic/company names stay in English, prices shown in ৳
 - **Home search with autocomplete** — brand, generic and manufacturer suggestions, plus popular searches
-- **Medicine catalogue** — 339 sample medicines across 132 generics, 16 drug classes and 25 manufacturers, with form/manufacturer/class filters, price sorting and show-more paging
+- **Medicine catalogue** — 339 curated medicines with full bilingual monographs (132 generics, 16 drug classes, 25 manufacturers) plus a ~32,900-brand BDMedData (CC0) catalog imported from the DGDA-derived dataset, merged into search/autocomplete with catalog detail pages, alternate brands and listed prices
 - **Full medicine detail** — header (brand, form, generic, strength, manufacturer), Unit Price / Strip Price / pack price, Indications (bullets), Pharmacology, Dosage & Administration (adult/child), Interaction, Contraindications, Side Effects, Pregnancy & Lactation, Precautions & Warnings, Storage
 - **Alternate Brands** — dedicated view per generic with manufacturer, strength, form, unit/strip/pack prices, cheapest highlighted, sort by price/name, search within alternates; also linked from generic pages
 - **Alternatives & price comparison** — every brand of the same generic, lowest sample price highlighted
@@ -41,15 +41,15 @@ Free/legal sources referenced for catalog and monograph enrichment:
 | Source | What it provides | License | Link |
 | --- | --- | --- | --- |
 | DGDA public registry | Official Bangladesh drug registration facts (brand/generic/company) | Public registry | https://dgda.gov.bd |
-| BDMedData | Open catalog dataset derived from the DGDA registry; optional bulk-import source | CC0 | https://ccds.ai/projects/BDMedData |
-| Bangladesh DGDA medicines (enriched) | HuggingFace mirror/enrichment of the DGDA catalog | CC0 | https://huggingface.co/datasets/medrxbangladesh/bangladesh-dgda-medicines-enriched |
+| BDMedData | Open catalog dataset derived from the DGDA registry; brand catalog imported from it | CC0 | https://ccds.ai/projects/BDMedData |
+| Bangladesh DGDA medicines (enriched) | HuggingFace enriched DGDA catalog actually imported (~32,900 brands after cleaning) | CC0 | https://huggingface.co/datasets/medrxbangladesh/bangladesh-dgda-medicines-enriched |
 | openFDA | US FDA drug label / adverse-event data for monograph enrichment | Public domain | https://open.fda.gov |
 | DailyMed (NLM) | Official drug labels | Free (NLM) | https://dailymed.nlm.nih.gov |
 | RxNorm (NLM) | Normalized drug names | Free (NLM) | https://www.nlm.nih.gov/research/umls/rxnorm/ |
 
-### Bulk catalog import (optional)
+### Bulk catalog import
 
-`scripts/import-bdmeddata.js` imports a downloaded BDMedData/DGDA CSV or JSON export (CC0, attribution in the script header) into a separate PostgreSQL `catalog_medicines` table, leaving the curated detailed catalogue untouched:
+`scripts/import-bdmeddata.js` downloads the BDMedData/DGDA enriched CSV (CC0, attribution in the script header), cleans it (excludes Raw Materials, dedupes) and posts batches to the admin-protected `/api/admin/catalog/import` endpoint, which upserts into the PostgreSQL `catalog_medicines` table — the database secret never leaves Vercel, and re-running is resumable:
 
 ```bash
 DATABASE_URL=postgres://... node scripts/import-bdmeddata.js path/to/data.csv

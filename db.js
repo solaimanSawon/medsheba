@@ -161,6 +161,53 @@ function rowToAudit(row) {
   };
 }
 
+
+// ---- BDMedData catalog (CC0) ----
+const crypto = require("crypto");
+const CATALOG_SOURCE = "BDMedData (CC0)";
+function catalogKey(r) {
+  const raw = [r.brand, r.generic, r.strength, r.form, r.manufacturer].map((x) => text(x).toLowerCase().trim()).join("|");
+  return "cat-" + crypto.createHash("sha1").update(raw).digest("hex").slice(0, 20);
+}
+function normalizeCatalogRow(r) {
+  const src = r || {};
+  const price = Number(src.price ?? src.retail_price_bdt);
+  const row = {
+    brand: text(src.brand ?? src.brand_name).trim(),
+    generic: text(src.generic ?? src.generic_name).trim(),
+    genericClean: text(src.genericClean ?? src.generic_name_clean ?? src.generic ?? src.generic_name).toLowerCase().trim(),
+    strength: text(src.strength).trim(),
+    form: text(src.form ?? src.dosage_form).trim(),
+    manufacturer: text(src.manufacturer).trim(),
+    price: Number.isFinite(price) && price > 0 ? price : null,
+    drugClass: text(src.drugClass ?? src.drug_class_common).trim(),
+    safetyNote: text(src.safetyNote ?? src.prescription_safety_note).trim(),
+    source: CATALOG_SOURCE,
+  };
+  row.id = text(src.id).trim() || catalogKey(row);
+  return row;
+}
+function catalogToMedicine(r) {
+  const price = r.price === null || r.price === undefined ? 0 : Number(r.price);
+  return {
+    id: r.id, brand: r.brand, generic: r.generic, genericClean: r.genericClean || r.generic_clean || "",
+    strength: r.strength, form: r.form, manufacturer: r.manufacturer, pack: "", packSize: "",
+    price, unitPrice: price, stripPrice: 0, currency: "BDT",
+    priceNote: price ? "Listed price from BDMedData (CC0), verify before buying" : "Price not listed in source",
+    drugClass: r.drugClass || r.drug_class || "", indication: "", popular: false,
+    catalog: true, source: r.source || CATALOG_SOURCE, safetyNote: r.safetyNote || r.safety_note || "",
+  };
+}
+function rowToCatalog(row) {
+  return {
+    id: text(row.id), brand: text(row.brand), generic: text(row.generic),
+    genericClean: text(row.generic_clean), strength: text(row.strength), form: text(row.form),
+    manufacturer: text(row.manufacturer),
+    price: row.price === null || row.price === undefined ? null : Number(row.price),
+    drugClass: text(row.drug_class), safetyNote: text(row.safety_note), source: text(row.source),
+  };
+}
+
 // Neon (and most hosted Postgres) requires SSL; a local database does not.
 function needsSsl(databaseUrl) {
   const url = String(databaseUrl || "");
@@ -212,6 +259,8 @@ function createStore(options) {
   let memCollections = { jobs: [], articles: [], videos: [] };
   let memAudit = [];
   let memAuditSeq = 0;
+  let memCatalog = [];
+  let catalogStatsCache = null;
 
   // ---- postgres helpers -------------------------------------------------
 
@@ -311,6 +360,32 @@ function createStore(options) {
           at TIMESTAMPTZ DEFAULT now()
         )`);
 
+      await pool.query(`
+        CREATE TABLE IF NOT EXISTS catalog_medicines (
+          id TEXT PRIMARY KEY,
+          brand TEXT NOT NULL,
+          generic TEXT NOT NULL,
+          generic_clean TEXT NOT NULL,
+          strength TEXT,
+          form TEXT,
+          manufacturer TEXT NOT NULL,
+          price NUMERIC,
+          drug_class TEXT,
+          safety_note TEXT,
+          source TEXT,
+          created_at TIMESTAMPTZ DEFAULT now(),
+          updated_at TIMESTAMPTZ DEFAULT now()
+        )`);
+      await pool.query("CREATE INDEX IF NOT EXISTS idx_catalog_brand ON catalog_medicines (lower(brand))");
+      await pool.query("CREATE INDEX IF NOT EXISTS idx_catalog_generic ON catalog_medicines (generic_clean)");
+      await pool.query("CREATE INDEX IF NOT EXISTS idx_catalog_manufacturer ON catalog_medicines (lower(manufacturer))");
+      await pool.query("CREATE INDEX IF NOT EXISTS idx_catalog_form ON catalog_medicines (lower(form))");
+      try {
+        await pool.query("CREATE EXTENSION IF NOT EXISTS pg_trgm");
+        await pool.query("CREATE INDEX IF NOT EXISTS idx_catalog_brand_trgm ON catalog_medicines USING gin (lower(brand) gin_trgm_ops)");
+        await pool.query("CREATE INDEX IF NOT EXISTS idx_catalog_generic_trgm ON catalog_medicines USING gin (generic_clean gin_trgm_ops)");
+      } catch (e) { console.error("pg_trgm unavailable:", e.message); }
+
       // Seed only when empty, inside a transaction guarded by an advisory
       // lock so two instances starting together cannot double-seed.
       const client = await pool.connect();
@@ -376,6 +451,7 @@ function createStore(options) {
                 };
                 memAudit = [];
                 memAuditSeq = 0;
+                memCatalog = [];
               });
         initPromise = run.catch((err) => {
           initPromise = null;
@@ -610,17 +686,187 @@ function createStore(options) {
       return medicines.length;
     },
 
+
+    // ---- BDMedData catalog ----
+    async importCatalog(rows) {
+      await store.init();
+      const clean = [];
+      const seen = new Set();
+      for (const raw of Array.isArray(rows) ? rows : []) {
+        const row = normalizeCatalogRow(raw);
+        if (!row.brand || !row.generic || !row.manufacturer) continue;
+        if (/^raw materials$/i.test(row.form)) continue;
+        if (seen.has(row.id)) continue;
+        seen.add(row.id);
+        clean.push(row);
+      }
+      catalogStatsCache = null;
+      if (mode === "memory") {
+        const byId = new Map(memCatalog.map((r) => [r.id, r]));
+        for (const row of clean) byId.set(row.id, row);
+        memCatalog = [...byId.values()];
+        return { received: clean.length, total: memCatalog.length };
+      }
+      const chunkSize = 500;
+      for (let start = 0; start < clean.length; start += chunkSize) {
+        const chunk = clean.slice(start, start + chunkSize);
+        const params = [];
+        const values = chunk.map((r) => {
+          const vals = [r.id, r.brand, r.generic, r.genericClean, r.strength, r.form, r.manufacturer, r.price, r.drugClass, r.safetyNote, r.source];
+          const ph = vals.map((_, i) => "$" + (params.length + i + 1));
+          params.push(...vals);
+          return "(" + ph.join(",") + ")";
+        });
+        await pool.query(
+          `INSERT INTO catalog_medicines (id,brand,generic,generic_clean,strength,form,manufacturer,price,drug_class,safety_note,source)
+           VALUES ${values.join(",")}
+           ON CONFLICT (id) DO UPDATE SET brand=EXCLUDED.brand, generic=EXCLUDED.generic,
+             generic_clean=EXCLUDED.generic_clean, strength=EXCLUDED.strength, form=EXCLUDED.form,
+             manufacturer=EXCLUDED.manufacturer, price=EXCLUDED.price, drug_class=EXCLUDED.drug_class,
+             safety_note=EXCLUDED.safety_note, source=EXCLUDED.source, updated_at=now()`,
+          params
+        );
+      }
+      const { rows: countRows } = await pool.query("SELECT COUNT(*)::int AS count FROM catalog_medicines");
+      return { received: clean.length, total: countRows[0].count };
+    },
+
+    async searchCatalog(opts) {
+      await store.init();
+      const o = opts || {};
+      const q = text(o.search).toLowerCase().trim();
+      const limit = Math.min(100, Math.max(1, Number(o.limit) || 24));
+      const offset = Math.max(0, Number(o.offset) || 0);
+      const sort = o.sort || "name";
+      if (mode === "memory") {
+        let list = memCatalog.filter((r) => {
+          const hay = [r.brand, r.generic, r.manufacturer, r.form, r.strength, r.drugClass].join(" ").toLowerCase();
+          return (!q || q.split(/\s+/).every((w) => hay.includes(w)))
+            && (!o.form || r.form.toLowerCase().startsWith(text(o.form).toLowerCase()))
+            && (!o.manufacturer || r.manufacturer === o.manufacturer)
+            && (!o.generic || r.genericClean === text(o.generic).toLowerCase())
+            && (!o.drugClass || r.drugClass === o.drugClass);
+        });
+        const rank = (r) => q && r.brand.toLowerCase().startsWith(q) ? 0 : q && r.genericClean.startsWith(q) ? 1 : 2;
+        if (sort === "price-asc") list.sort((a, b) => (a.price ?? 1e12) - (b.price ?? 1e12) || a.brand.localeCompare(b.brand));
+        else if (sort === "price-desc") list.sort((a, b) => (b.price ?? -1) - (a.price ?? -1) || a.brand.localeCompare(b.brand));
+        else list.sort((a, b) => rank(a) - rank(b) || a.brand.localeCompare(b.brand));
+        return { total: list.length, medicines: list.slice(offset, offset + limit).map(catalogToMedicine) };
+      }
+      const where = [];
+      const params = [];
+      const add = (sql, val) => { params.push(val); where.push(sql.replace("?", "$" + params.length)); };
+      if (q) for (const w of q.split(/\s+/)) {
+        params.push("%" + w + "%");
+        const n = params.length;
+        where.push(`(lower(brand) LIKE $${n} OR generic_clean LIKE $${n} OR lower(manufacturer) LIKE $${n})`);
+      }
+      if (o.form) add("lower(form) LIKE ?", text(o.form).toLowerCase() + "%");
+      if (o.manufacturer) add("manufacturer = ?", o.manufacturer);
+      if (o.generic) add("generic_clean = ?", text(o.generic).toLowerCase());
+      if (o.drugClass) add("drug_class = ?", o.drugClass);
+      const whereSql = where.length ? "WHERE " + where.join(" AND ") : "";
+      const countRes = await pool.query(`SELECT COUNT(*)::int AS count FROM catalog_medicines ${whereSql}`, params);
+      let order = "brand ASC";
+      if (q) { params.push(q + "%", q + "%"); order = `CASE WHEN lower(brand) LIKE $${params.length - 1} THEN 0 WHEN generic_clean LIKE $${params.length} THEN 1 ELSE 2 END, brand ASC`; }
+      if (sort === "price-asc") order = "price ASC NULLS LAST, brand ASC";
+      if (sort === "price-desc") order = "price DESC NULLS LAST, brand ASC";
+      params.push(limit, offset);
+      const { rows } = await pool.query(
+        `SELECT * FROM catalog_medicines ${whereSql} ORDER BY ${order} LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params
+      );
+      return { total: countRes.rows[0].count, medicines: rows.map((r) => catalogToMedicine(rowToCatalog(r))) };
+    },
+
+    async getCatalog(id) {
+      await store.init();
+      if (mode === "memory") {
+        const found = memCatalog.find((r) => r.id === id);
+        return found ? catalogToMedicine(found) : null;
+      }
+      const { rows } = await pool.query("SELECT * FROM catalog_medicines WHERE id = $1", [text(id)]);
+      return rows.length ? catalogToMedicine(rowToCatalog(rows[0])) : null;
+    },
+
+    async catalogAlternates(genericClean, limit) {
+      const res = await store.searchCatalog({ generic: genericClean, limit: Math.min(100, limit || 50), sort: "price-asc" });
+      return res;
+    },
+
+    async suggestCatalog(q, limit) {
+      await store.init();
+      const query = text(q).toLowerCase().trim();
+      const cap = Math.min(20, Math.max(1, Number(limit) || 8));
+      if (query.length < 2) return [];
+      if (mode === "memory") {
+        const out = [];
+        for (const r of memCatalog) {
+          if (r.brand.toLowerCase().includes(query)) out.push({ type: "Brand", label: r.brand, sub: r.generic + " " + r.strength, medicineId: r.id, catalog: true });
+          if (out.length >= cap) break;
+        }
+        return out;
+      }
+      const { rows } = await pool.query(
+        `SELECT id, brand, generic, strength FROM catalog_medicines
+         WHERE lower(brand) LIKE $1 ORDER BY CASE WHEN lower(brand) LIKE $2 THEN 0 ELSE 1 END, brand ASC LIMIT $3`,
+        ["%" + query + "%", query + "%", cap]
+      );
+      const genericRes = await pool.query(
+        `SELECT generic, COUNT(*)::int AS n FROM catalog_medicines WHERE generic_clean LIKE $1
+         GROUP BY generic ORDER BY n DESC LIMIT 3`,
+        ["%" + query + "%"]
+      );
+      return [
+        ...rows.map((r) => ({ type: "Brand", label: r.brand, sub: r.generic + " " + r.strength, medicineId: r.id, catalog: true })),
+        ...genericRes.rows.map((r) => ({ type: "Generic", label: r.generic, sub: r.n + " brands", medicineId: null, catalog: true })),
+      ];
+    },
+
+    async catalogStats() {
+      await store.init();
+      if (catalogStatsCache && Date.now() - catalogStatsCache.at < 60000) return catalogStatsCache.value;
+      let value;
+      if (mode === "memory") {
+        value = {
+          catalog: memCatalog.length,
+          catalogGenerics: new Set(memCatalog.map((r) => r.genericClean)).size,
+          catalogManufacturers: new Set(memCatalog.map((r) => r.manufacturer)).size,
+          genericNames: [...new Set(memCatalog.map((r) => r.genericClean))],
+          manufacturerNames: [...new Set(memCatalog.map((r) => r.manufacturer))],
+          forms: [...new Set(memCatalog.map((r) => r.form))].sort(),
+        };
+      } else {
+        const { rows } = await pool.query(`
+          SELECT COUNT(*)::int AS catalog,
+                 COUNT(DISTINCT generic_clean)::int AS generics,
+                 COUNT(DISTINCT manufacturer)::int AS manufacturers
+          FROM catalog_medicines`);
+        const generics = await pool.query("SELECT DISTINCT generic_clean FROM catalog_medicines");
+        const manufacturers = await pool.query("SELECT manufacturer, COUNT(*)::int AS n FROM catalog_medicines GROUP BY manufacturer ORDER BY n DESC LIMIT 60");
+        const forms = await pool.query("SELECT form, COUNT(*)::int AS n FROM catalog_medicines GROUP BY form ORDER BY n DESC LIMIT 30");
+        value = {
+          catalog: rows[0].catalog, catalogGenerics: rows[0].generics, catalogManufacturers: rows[0].manufacturers,
+          genericNames: generics.rows.map((r) => r.generic_clean),
+          manufacturerNames: manufacturers.rows.map((r) => r.manufacturer),
+          forms: forms.rows.map((r) => r.form),
+        };
+      }
+      catalogStatsCache = { at: Date.now(), value };
+      return value;
+    },
+
     // Never throws: failures come back as { mode, ok: false, error }.
     async health() {
       try {
         await store.init();
         if (mode === "memory") {
-          return { mode, ok: true, medicines: memMedicines.length };
+          return { mode, ok: true, medicines: memMedicines.length, catalog: memCatalog.length };
         }
         const { rows } = await pool.query(
-          "SELECT COUNT(*)::int AS count FROM medicines"
+          "SELECT (SELECT COUNT(*)::int FROM medicines) AS count, (SELECT COUNT(*)::int FROM catalog_medicines) AS catalog"
         );
-        return { mode, ok: true, medicines: rows[0].count };
+        return { mode, ok: true, medicines: rows[0].count, catalog: rows[0].catalog };
       } catch (err) {
         return { mode, ok: false, error: err.message };
       }
@@ -641,4 +887,4 @@ function createStore(options) {
   return store;
 }
 
-module.exports = { createStore, selectMode, rowToMedicine, medicineParams };
+module.exports = { createStore, selectMode, rowToMedicine, medicineParams, normalizeCatalogRow, catalogToMedicine };

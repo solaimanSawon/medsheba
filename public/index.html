@@ -14,32 +14,67 @@
 <header class="topbar">
   <a class="brand" href="#/">
     <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 4v16M4 12h16"/></svg></span>
-    <span><strong>MedSheba</strong><small data-i18n="brandTagline">Bangladesh medicine guide</small></span>
+    <span class="brand-text"><strong>MedSheba</strong><small data-i18n="brandTagline">Bangladesh medicine guide</small></span>
   </a>
   <nav class="main-nav" aria-label="Main">
+    <a href="#/search" data-i18n="navMedicines">Medicines</a>
+    <a href="#/symptoms" data-i18n="navSymptoms">Symptom Guide</a>
+    <a href="#/report-checker" data-i18n="navReport">Report Checker</a>
+    <a href="#/hospitals" data-i18n="navHospitals">Hospitals</a>
+    <div class="more-wrap">
+      <button type="button" class="nav-more" id="moreBtn" aria-haspopup="true" aria-expanded="false"><span data-i18n="navMore">More</span> <span aria-hidden="true">▾</span></button>
+      <div class="more-menu" id="moreMenu" hidden role="menu">
+        <a href="#/generics" data-i18n="navGenerics">Generics</a>
+        <a href="#/manufacturers" data-i18n="navManufacturers">Manufacturers</a>
+        <a href="#/classes" data-i18n="navClasses">Drug Classes</a>
+        <a href="#/interactions" data-i18n="navInteractions">Interactions</a>
+        <a href="#/first-aid" data-i18n="navFirstAid">First Aid</a>
+        <a href="#/calculators" data-i18n="navCalculators">Calculators</a>
+        <a href="#/jobs" data-i18n="navJobs">Jobs</a>
+        <a href="#/articles" data-i18n="navArticles">Articles</a>
+        <a href="#/videos" data-i18n="navVideos">Videos</a>
+        <a href="#/health-days" data-i18n="navHealthDays">Health Days</a>
+        <a href="#/favorites" data-i18n="navBookmarks">Bookmarks</a>
+        <a href="#/about" data-i18n="navAbout">About</a>
+        <a href="#/references" data-i18n="referencesTitle">References</a>
+      </div>
+    </div>
+  </nav>
+  <div class="top-actions">
+    <a class="icon-btn search-icon" href="#/search" aria-label="Search" title="Search">⌕</a>
+    <div class="lang-toggle" role="group" aria-label="Language / ভাষা">
+      <button type="button" class="lang-btn" id="langEn" data-lang="en" aria-pressed="true">EN</button>
+      <button type="button" class="lang-btn" id="langBn" data-lang="bn" aria-pressed="false">বাংলা</button>
+    </div>
+    <button id="themeBtn" class="icon-btn" title="Toggle dark mode" aria-label="Toggle dark mode">◐</button>
+    <a class="btn ghost small admin-link" href="#/admin" data-i18n="navAdmin">Admin</a>
+    <button id="burgerBtn" class="icon-btn burger" aria-label="Menu" aria-expanded="false" aria-controls="mobileDrawer">☰</button>
+  </div>
+</header>
+<div id="mobileDrawer" class="mobile-drawer" hidden>
+  <div id="drawerBackdrop" class="drawer-backdrop"></div>
+  <nav class="drawer-panel" aria-label="Mobile">
     <a href="#/" data-i18n="navHome">Home</a>
     <a href="#/search" data-i18n="navMedicines">Medicines</a>
-    <a href="#/generics" data-i18n="navGenerics">Generics</a>
-    <a href="#/manufacturers" data-i18n="navManufacturers">Manufacturers</a>
-    <a href="#/classes" data-i18n="navClasses">Drug Classes</a>
     <a href="#/symptoms" data-i18n="navSymptoms">Symptom Guide</a>
     <a href="#/report-checker" data-i18n="navReport">Report Checker</a>
     <a href="#/hospitals" data-i18n="navHospitals">Hospitals</a>
     <a href="#/interactions" data-i18n="navInteractions">Interactions</a>
+    <a href="#/generics" data-i18n="navGenerics">Generics</a>
+    <a href="#/manufacturers" data-i18n="navManufacturers">Manufacturers</a>
+    <a href="#/classes" data-i18n="navClasses">Drug Classes</a>
+    <a href="#/first-aid" data-i18n="navFirstAid">First Aid</a>
+    <a href="#/calculators" data-i18n="navCalculators">Calculators</a>
     <a href="#/jobs" data-i18n="navJobs">Jobs</a>
     <a href="#/articles" data-i18n="navArticles">Articles</a>
+    <a href="#/videos" data-i18n="navVideos">Videos</a>
+    <a href="#/health-days" data-i18n="navHealthDays">Health Days</a>
     <a href="#/favorites" data-i18n="navBookmarks">Bookmarks</a>
     <a href="#/about" data-i18n="navAbout">About</a>
+    <a href="#/references" data-i18n="referencesTitle">References</a>
+    <a href="#/admin" data-i18n="navAdmin">Admin</a>
   </nav>
-  <div class="top-actions">
-    <div class="lang-toggle" role="group" aria-label="Language / ভাষা">
-      <button type="button" class="lang-btn" id="langEn" data-lang="en" aria-pressed="true">English</button>
-      <button type="button" class="lang-btn" id="langBn" data-lang="bn" aria-pressed="false">বাংলা</button>
-    </div>
-    <button id="themeBtn" class="icon-btn" title="Toggle dark mode" aria-label="Toggle dark mode">◐</button>
-    <a class="btn ghost small" href="#/admin" data-i18n="navAdmin">Admin</a>
-  </div>
-</header>
+</div>
 
 <main id="app" class="wrap"><p class="muted center pad" data-i18n="loading">Loading MedSheba…</p></main>
 

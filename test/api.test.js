@@ -307,6 +307,68 @@ async function main() {
       assert.ok(indexHtml.includes("#/jobs") && indexHtml.includes("#/articles"));
     });
 
+
+    // ---- BDMedData catalog (CC0) ----
+    res = await fetch(base + "/api/admin/catalog/import", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ rows: [{ brand: "X", generic: "Y", manufacturer: "Z" }] }) });
+    check("catalog import denied without login", () => assert.strictEqual(res.status, 403));
+
+    const fixture = [
+      { brand_name: "Catalogmed 500", generic_name: "Paracetamol", generic_name_clean: "paracetamol", strength: "500 mg", dosage_form: "Tablet", manufacturer: "Catalog Pharma Ltd.", retail_price_bdt: "1.20" },
+      { brand_name: "Catalogmed 500", generic_name: "Paracetamol", generic_name_clean: "paracetamol", strength: "500 mg", dosage_form: "Tablet", manufacturer: "Catalog Pharma Ltd.", retail_price_bdt: "1.20" },
+      { brand_name: "Zetamed", generic_name: "Zeta Generic", generic_name_clean: "zeta generic", strength: "10 mg", dosage_form: "Capsule", manufacturer: "Catalog Pharma Ltd.", retail_price_bdt: "" },
+      { brand_name: "Rawchem", generic_name: "Raw Generic", generic_name_clean: "raw generic", strength: "100 %", dosage_form: "Raw Materials", manufacturer: "Chem Ltd.", retail_price_bdt: "" },
+    ];
+    res = await fetch(base + "/api/admin/catalog/import", { method: "POST", headers: auth, body: JSON.stringify({ rows: fixture }) });
+    let imp = await res.json();
+    check("catalog import dedupe + raw materials excluded", () => {
+      assert.strictEqual(res.status, 200);
+      assert.strictEqual(imp.received, 2);
+      assert.strictEqual(imp.catalogTotal, 2);
+    });
+    res = await fetch(base + "/api/admin/catalog/import", { method: "POST", headers: auth, body: JSON.stringify({ rows: fixture }) });
+    imp = await res.json();
+    check("catalog import upsert resumable", () => assert.strictEqual(imp.catalogTotal, 2));
+
+    r = await get("/api/catalog?search=catalogmed");
+    check("catalog search API", () => {
+      assert.strictEqual(r.body.total, 1);
+      assert.strictEqual(r.body.medicines[0].catalog, true);
+      assert.strictEqual(r.body.medicines[0].price, 1.2);
+      assert.ok(r.body.source.includes("CC0"));
+    });
+    const catalogId = r.body.medicines[0].id;
+    r = await get("/api/catalog/" + catalogId);
+    check("catalog detail merges curated monograph + alternates", () => {
+      assert.strictEqual(r.body.medicine.brand, "Catalogmed 500");
+      assert.ok(r.body.monograph && r.body.monograph.generic === "Paracetamol" && r.body.monograph.pharmacology);
+      assert.ok(r.body.alternativesTotal >= 1);
+      assert.ok(r.body.source.includes("BDMedData"));
+    });
+    r = await get("/api/medicines?search=catalogmed");
+    check("main search merges catalog", () => {
+      assert.ok(r.body.catalogTotal >= 1);
+      assert.ok(r.body.medicines.some((m) => m.catalog && m.brand === "Catalogmed 500"));
+    });
+    r = await get("/api/search/suggest?q=catalogmed");
+    check("autocomplete includes catalog brand", () => {
+      assert.ok(r.body.suggestions.some((x) => x.label === "Catalogmed 500" && x.catalog));
+    });
+    r = await get("/api/stats");
+    check("stats include catalog totals", () => {
+      assert.strictEqual(r.body.catalog, 2);
+      assert.strictEqual(r.body.medicines, r.body.curated + 2);
+    });
+    r = await get("/health");
+    check("health includes catalog count", () => assert.strictEqual(r.body.catalog, 2));
+    check("catalog + header frontend", () => {
+      for (const text of ["BDMedData catalog", "BDMedData ক্যাটালগ", "viewCatalogMedicine", "moreBtn", "mobileDrawer", "navMore"]) {
+        assert.ok(appJs.includes(text) || indexHtml.includes(text), text);
+      }
+      assert.ok(indexHtml.includes('id="moreMenu"') && indexHtml.includes('id="burgerBtn"'));
+      assert.ok(!indexHtml.includes('class="main-nav" aria-label="Main">\n    <a href="#/"'));
+    });
+
     console.log("\n" + passed + " tests passed");
   } finally {
     server.close();
