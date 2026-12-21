@@ -1,36 +1,328 @@
 const app = document.getElementById("app");
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const taka = (n) => "৳" + Number(n).toLocaleString("en-IN");
-const initials = (s) => s.split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+const initials = (s) => String(s || "?").split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+const hasPrice = (v) => v !== null && v !== undefined && v !== "" && Number.isFinite(Number(v)) && Number(v) > 0;
+
+/* ---------- i18n ---------- */
+const I18N = {
+  en: {
+    brandTagline: "Bangladesh medicine guide", navHome: "Home", navMedicines: "Medicines",
+    navGenerics: "Generics", navManufacturers: "Manufacturers", navClasses: "Drug Classes",
+    navBookmarks: "Bookmarks", navAbout: "About", navAdmin: "Admin", loading: "Loading MedSheba…",
+    footerTagline: "Bangladesh medicine guide — a portfolio demo by Solaiman Sawon.",
+    footerExplore: "Explore", footerAllMedicines: "All medicines", disclaimerTitle: "Disclaimer",
+    disclaimerText: "Demo portfolio project with sample data and sample prices. This is not medical advice and does not replace a doctor or pharmacist. Always consult a qualified healthcare professional before taking any medicine.",
+    demoNoticeTitle: "Demo notice:",
+    demoNotice: "Sample data and sample prices for a portfolio project. Not medical advice — consult a doctor or pharmacist before taking any medicine.",
+    heroTitle: "Find medicine information, simply.",
+    heroText: "Search by brand, generic or manufacturer. Compare sample prices of the same generic and browse drug classes — made for Bangladesh.",
+    searchPlaceholder: "Search brand, generic or company… e.g. Napa, Paracetamol, Square",
+    search: "Search", popular: "Popular:", statMedicines: "Medicines", statGenerics: "Generics",
+    statManufacturers: "Manufacturers", statClasses: "Drug classes",
+    recentlyViewed: "Recently viewed", recentSub: "Picked up from this device.",
+    browseClass: "Browse by drug class", browseClassSub: "Start from the type of medicine you need.",
+    allClasses: "All classes →", commonMedicines: "Common medicines",
+    commonSub: "Frequently searched brands in this demo catalogue.", viewAll: "View all →",
+    showMore: "Show more", healthTips: "Health tips", healthTipsSub: "Small habits that make medicines safer.",
+    tip1Title: "Finish antibiotic courses",
+    tip1: "Stopping early can let infection return and helps resistance grow. Take antibiotics only when prescribed.",
+    tip2Title: "Check the generic name",
+    tip2: "Different brands can contain the same generic. Comparing generics helps you understand price differences.",
+    tip3Title: "Store medicines safely",
+    tip3: "Keep medicines dry, away from heat and out of children's reach. Check expiry dates before use.",
+    genericLabel: "Generic", manufacturerLabel: "Manufacturer", companyLabel: "Company",
+    priceLabel: "Price", samplePrice: "sample price", lowestSample: "Lowest sample price", lowest: "Lowest",
+    details: "Details", comparePrices: "Compare prices", bookmark: "Bookmark",
+    bookmarked: "Bookmarked", bookmarkRemoved: "Bookmark removed",
+    medicinesTitle: "Medicines", medicinesSub: "Search and filter the catalogue. Prices are sample values.",
+    filterPlaceholder: "Brand, generic or company…", allForms: "All forms",
+    allManufacturers: "All manufacturers", allClassesOpt: "All classes",
+    sortName: "Sort: Name", sortPriceAsc: "Price: Low to high", sortPriceDesc: "Price: High to low",
+    sortPopular: "Popular first", foundCount: "{n} medicine(s) found",
+    noMatch: "No medicine matched. Try a generic name such as Paracetamol.",
+    typeBrand: "Brand", typeGeneric: "Generic", typeManufacturer: "Manufacturer",
+    brandCol: "Brand", strengthFormCol: "Strength / Form", manufacturerCol: "Manufacturer",
+    packCol: "Pack", samplePriceCol: "Sample price", unitPrice: "Unit Price", stripPrice: "Strip Price",
+    packPrice: "Pack Price", currentBrand: "Current",
+    alternateBrands: "Alternate Brands", alternativesTitle: "Alternatives — same generic",
+    alternativesSub: "Other brands of {generic}, lowest sample price first.",
+    priceComparison: "Price comparison", sameClass: "Same drug class",
+    indications: "Indications", pharmacology: "Pharmacology", dosageAdmin: "Dosage & Administration",
+    adultDose: "Adult dose", childDose: "Child dose", interaction: "Interaction",
+    contraindications: "Contraindications", sideEffects: "Side Effects",
+    pregnancyLactation: "Pregnancy & Lactation", precautionsWarnings: "Precautions & Warnings",
+    storage: "Storage", dosageNote: "General information only. Your prescribed dose may differ.",
+    sideEffectNote: "Seek urgent care for breathing difficulty, swelling of lips/tongue, severe rash or fainting after any medicine.",
+    sampleDemoPrice: "Sample demo price", strengthLabel: "Strength", formLabel: "Form",
+    drugClassLabel: "Drug class", compareAllBrands: "Compare all brands", genericPage: "Generic page",
+    backToMedicine: "← Back to {brand}",
+    alternatesTitle: "Alternate Brands — {generic}",
+    alternatesSub: "All brands of {generic}. The cheapest sample price is highlighted; pack sizes may differ, so compare unit prices carefully.",
+    alternatesFor: "Showing alternates for {brand} ({strength} · {form})",
+    sameStrengthForm: "Same strength & form", otherStrengthForm: "Other strengths / forms",
+    sortByPrice: "Sort by price", sortByName: "Sort by name",
+    filterAlternates: "Filter by brand or manufacturer…",
+    noAlternates: "No alternate brand matched your filter.",
+    alternatesCount: "{n} brand(s) of this generic",
+    genericsTitle: "Generics", genericsSub: "Every generic in the catalogue, with brand count and sample price range.",
+    filterGenerics: "Filter generics…", brandsCount: "{n} brand(s)", sampleRange: "sample range",
+    viewBrands: "View brands", compare: "Compare", noGenericMatch: "No generic matched.",
+    dosage: "Dosage", adults: "Adults", children: "Children", precautions: "Precautions",
+    pregnancy: "Pregnancy", sampleRangeLine: "Sample price range:",
+    brandsOf: "Brands of {generic}", lowestFirst: "Lowest sample price first.",
+    compareTitle: "Price comparison — {generic}",
+    compareSub: "Same generic, different brands. Sample demo prices only; pack sizes may differ, so compare carefully.",
+    manufacturersTitle: "Manufacturers", manufacturersSub: "Pharmaceutical companies represented in this catalogue.",
+    medicinesCount: "{n} medicine(s)", genericsCount: "{n} generic(s)",
+    viewMedicines: "View medicines", inCatalogue: "{n} medicine(s) in the catalogue.",
+    classesTitle: "Drug Classes", classesSub: "Medicines grouped by how they are used.", browse: "Browse",
+    bookmarksTitle: "Bookmarks", bookmarksSub: "Saved on this device only.",
+    noBookmarks: "No bookmarks yet. Tap the star on any medicine.",
+    aboutTitle: "About MedSheba",
+    aboutP1: "MedSheba is a Bangladesh medicine-guide demo built for Solaiman Sawon's portfolio. It shows how a medicine information service can be organised: search by brand, generic or manufacturer, browse drug classes, view dosage and safety information, and compare sample prices of the same generic.",
+    aboutCount: "The catalogue currently lists {n} medicines across generics, manufacturers and drug classes, and it can grow as more catalogue data is added.",
+    aboutP2: "All descriptions were written for this demo. Brand, generic and company names are factual identifiers; prices are sample values and the catalogue is not complete.",
+    aboutAdminTitle: "Demo admin",
+    aboutAdmin: "Login at Admin with admin@medsheba.app / Admin@123 to add, edit or delete demo medicines. When a database is connected, admin changes are saved to the database; otherwise they apply to the running demo catalogue.",
+    dataSourcesTitle: "Data Sources",
+    dsSeedTitle: "Current demo catalogue",
+    dsSeed: "The current demo seed contains original, own-word summaries of public pharmacology facts, factual brand, generic and company identifiers, and sample demo prices. Nothing has been copied or scraped from MedEx or any other copyrighted website.",
+    dsBulkTitle: "Optional bulk catalogue source",
+    dsBulk: "A larger catalogue can be built from BDMedData (CC0), which is derived from the DGDA public registry. It is available as a project page and as a dataset on Hugging Face, both under CC0; please keep the attribution to BDMedData / the DGDA public registry when reusing it.",
+    dsMonoTitle: "Monograph enrichment sources",
+    dsMono: "Medicine monograph details can be enriched from free public sources such as openFDA (public domain) and DailyMed / RxNorm from the U.S. National Library of Medicine (NLM), which are free to use.",
+    dsDisclaimer: "Whatever the source, this site is a demo with sample prices and is not medical advice. Always verify medicine information with a doctor or pharmacist before use.",
+    adminLoginTitle: "Admin login", email: "Email", password: "Password", signIn: "Sign in",
+    loginNote: "Demo login is pre-filled. Public browsing needs no login.", signedIn: "Signed in as admin",
+    adminTitle: "Admin — medicines",
+    adminSub: "Add or edit catalogue medicines. When a database is connected, changes are saved to the database.",
+    addMedicine: "Add medicine", editMedicine: "Edit — {brand}",
+    fBrand: "Brand", fGeneric: "Generic", fStrength: "Strength", fForm: "Form",
+    fManufacturer: "Manufacturer", fPack: "Pack", fPackSize: "Pack size",
+    fPrice: "Sample price (BDT)", fUnitPrice: "Unit price (BDT)", fStripPrice: "Strip price (BDT)",
+    fDrugClass: "Drug class", fIndication: "Indication", fAdultDosage: "Adult dosage",
+    fChildDosage: "Child dosage", fSideEffects: "Side effects", fPrecautions: "Precautions",
+    fPregnancy: "Pregnancy", fStorage: "Storage",
+    saveMedicine: "Save medicine", clear: "Clear", resetData: "Reset catalogue data", signOut: "Sign out",
+    catalogue: "Catalogue", filter: "Filter…", loadingDots: "Loading…", auditLog: "Audit log",
+    noChanges: "No changes yet.", edit: "Edit", delete: "Delete", noMedicines: "No medicines.",
+    deleteConfirm: "Delete this demo medicine?", deleted: "Deleted", saved: "Medicine saved",
+    dataReset: "Catalogue data reset", pageNotFound: "Page not found.", goHome: "Go home",
+    requestFailed: "Request failed",
+    referencesTitle: "References",
+    referencesSub: "Where the catalogue and monograph information comes from, and what may be taken from each source.",
+    refProvides: "What it provides", refLicense: "License", refVisit: "Visit source",
+    footerRefLine: "Data sources and licenses:",
+    detailSourceNote: "Information summarized for demo; verify with a doctor/pharmacist.",
+    seeReferences: "See References",
+    refNoteTitle: "About the current demo content",
+    refNote: "Current demo monographs are original summaries of public pharmacology facts with sample prices. Nothing has been copied from MedEx or any commercial website.",
+    refDgdaWhat: "Official Bangladesh drug registry — brand, generic and company registration facts.",
+    refDgdaLic: "Official public registry",
+    refBdmedWhat: "Open catalogue dataset derived from the DGDA public registry; optional bulk import source for brand/generic/company catalogue data.",
+    refBdmedLic: "CC0 (public domain dedication); attribution appreciated",
+    refHfWhat: "Enriched version of the DGDA-derived medicine dataset, for optional bulk catalogue import.",
+    refHfLic: "CC0 (public domain dedication); attribution appreciated",
+    refFdaWhat: "U.S. FDA drug label, adverse event and related data, used only as a free source for monograph enrichment.",
+    refFdaLic: "Public domain",
+    refDailyWhat: "Official U.S. drug labels (NLM), a free source for monograph enrichment such as dosage and warnings.",
+    refDailyLic: "Free to use (NLM)",
+    refRxWhat: "Normalized drug names and identifiers (NLM), for matching generics and brands consistently.",
+    refRxLic: "Free to use (NLM)",
+  },
+  bn: {
+    brandTagline: "বাংলাদেশের ওষুধ নির্দেশিকা", navHome: "হোম", navMedicines: "ওষুধ",
+    navGenerics: "জেনেরিক", navManufacturers: "প্রস্তুতকারক", navClasses: "ওষুধের শ্রেণি",
+    navBookmarks: "বুকমার্ক", navAbout: "সম্পর্কে", navAdmin: "অ্যাডমিন", loading: "মেডসেবা লোড হচ্ছে…",
+    footerTagline: "বাংলাদেশের ওষুধ নির্দেশিকা — সোলাইমান সাওনের পোর্টফোলিও ডেমো।",
+    footerExplore: "ঘুরে দেখুন", footerAllMedicines: "সব ওষুধ", disclaimerTitle: "দাবিত্যাগ",
+    disclaimerText: "নমুনা তথ্য ও নমুনা দামসহ পোর্টফোলিও ডেমো প্রকল্প। এটি চিকিৎসা পরামর্শ নয় এবং চিকিৎসক বা ফার্মাসিস্টের বিকল্প নয়। যেকোনো ওষুধ খাওয়ার আগে অবশ্যই যোগ্য স্বাস্থ্যসেবা পেশাদারের পরামর্শ নিন।",
+    demoNoticeTitle: "ডেমো নোটিশ:",
+    demoNotice: "পোর্টফোলিও প্রকল্পের জন্য নমুনা তথ্য ও নমুনা দাম। এটি চিকিৎসা পরামর্শ নয় — যেকোনো ওষুধ খাওয়ার আগে চিকিৎসক বা ফার্মাসিস্টের পরামর্শ নিন।",
+    heroTitle: "সহজে ওষুধের তথ্য খুঁজুন।",
+    heroText: "ব্র্যান্ড, জেনেরিক বা প্রস্তুতকারক দিয়ে খুঁজুন। একই জেনেরিকের নমুনা দাম তুলনা করুন এবং ওষুধের শ্রেণি ঘুরে দেখুন — বাংলাদেশের জন্য তৈরি।",
+    searchPlaceholder: "ব্র্যান্ড, জেনেরিক বা কোম্পানি খুঁজুন… যেমন Napa, Paracetamol, Square",
+    search: "খুঁজুন", popular: "জনপ্রিয়:", statMedicines: "ওষুধ", statGenerics: "জেনেরিক",
+    statManufacturers: "প্রস্তুতকারক", statClasses: "ওষুধের শ্রেণি",
+    recentlyViewed: "সম্প্রতি দেখা", recentSub: "এই ডিভাইস থেকে নেওয়া।",
+    browseClass: "ওষুধের শ্রেণি অনুযায়ী দেখুন", browseClassSub: "আপনার প্রয়োজনীয় ওষুধের ধরন থেকে শুরু করুন।",
+    allClasses: "সব শ্রেণি →", commonMedicines: "সাধারণ ওষুধ",
+    commonSub: "এই ডেমো ক্যাটালগে বেশি খোঁজা ব্র্যান্ড।", viewAll: "সব দেখুন →",
+    showMore: "আরও দেখুন", healthTips: "স্বাস্থ্য টিপস", healthTipsSub: "ছোট অভ্যাস ওষুধ ব্যবহারকে নিরাপদ করে।",
+    tip1Title: "অ্যান্টিবায়োটিকের কোর্স শেষ করুন",
+    tip1: "মাঝপথে বন্ধ করলে সংক্রমণ ফিরতে পারে এবং প্রতিরোধ ক্ষমতা বাড়তে পারে। অ্যান্টিবায়োটিক শুধু চিকিৎসকের পরামর্শে খান।",
+    tip2Title: "জেনেরিক নাম দেখুন",
+    tip2: "ভিন্ন ব্র্যান্ডে একই জেনেরিক থাকতে পারে। জেনেরিক তুলনা করলে দামের পার্থক্য বুঝতে সুবিধা হয়।",
+    tip3Title: "ওষুধ নিরাপদে রাখুন",
+    tip3: "ওষুধ শুকনো জায়গায়, তাপ থেকে দূরে ও শিশুদের নাগালের বাইরে রাখুন। ব্যবহারের আগে মেয়াদ দেখুন।",
+    genericLabel: "জেনেরিক", manufacturerLabel: "প্রস্তুতকারক", companyLabel: "কোম্পানি",
+    priceLabel: "দাম", samplePrice: "নমুনা দাম", lowestSample: "সর্বনিম্ন নমুনা দাম", lowest: "সর্বনিম্ন",
+    details: "বিস্তারিত", comparePrices: "দাম তুলনা", bookmark: "বুকমার্ক",
+    bookmarked: "বুকমার্ক করা হয়েছে", bookmarkRemoved: "বুকমার্ক সরানো হয়েছে",
+    medicinesTitle: "ওষুধ", medicinesSub: "ক্যাটালগে খুঁজুন ও ছাঁকনি দিন। দামগুলো নমুনা মান।",
+    filterPlaceholder: "ব্র্যান্ড, জেনেরিক বা কোম্পানি…", allForms: "সব ধরন",
+    allManufacturers: "সব প্রস্তুতকারক", allClassesOpt: "সব শ্রেণি",
+    sortName: "সাজান: নাম", sortPriceAsc: "দাম: কম থেকে বেশি", sortPriceDesc: "দাম: বেশি থেকে কম",
+    sortPopular: "জনপ্রিয় আগে", foundCount: "{n}টি ওষুধ পাওয়া গেছে",
+    noMatch: "কোনো ওষুধ মেলেনি। Paracetamol-এর মতো জেনেরিক নাম দিয়ে চেষ্টা করুন।",
+    typeBrand: "ব্র্যান্ড", typeGeneric: "জেনেরিক", typeManufacturer: "প্রস্তুতকারক",
+    brandCol: "ব্র্যান্ড", strengthFormCol: "মাত্রা / ধরন", manufacturerCol: "প্রস্তুতকারক",
+    packCol: "প্যাক", samplePriceCol: "নমুনা দাম", unitPrice: "একক দাম", stripPrice: "স্ট্রিপের দাম",
+    packPrice: "প্যাকের দাম", currentBrand: "বর্তমান",
+    alternateBrands: "বিকল্প ব্র্যান্ড", alternativesTitle: "বিকল্প — একই জেনেরিক",
+    alternativesSub: "{generic}-এর অন্য ব্র্যান্ড, সর্বনিম্ন নমুনা দাম আগে।",
+    priceComparison: "দামের তুলনা", sameClass: "একই ওষুধের শ্রেণি",
+    indications: "নির্দেশনা (কী কাজে লাগে)", pharmacology: "ফার্মাকোলজি (কার্যপ্রণালী)",
+    dosageAdmin: "মাত্রা ও সেবনবিধি", adultDose: "প্রাপ্তবয়স্কদের মাত্রা", childDose: "শিশুদের মাত্রা",
+    interaction: "অন্য ওষুধের সঙ্গে প্রতিক্রিয়া", contraindications: "বিপরীত নির্দেশনা",
+    sideEffects: "পার্শ্বপ্রতিক্রিয়া", pregnancyLactation: "গর্ভাবস্থা ও স্তন্যদান",
+    precautionsWarnings: "সতর্কতা ও সাবধানতা", storage: "সংরক্ষণ",
+    dosageNote: "শুধু সাধারণ তথ্য। আপনার নির্ধারিত মাত্রা ভিন্ন হতে পারে।",
+    sideEffectNote: "যেকোনো ওষুধের পর শ্বাসকষ্ট, ঠোঁট/জিভ ফুলে যাওয়া, তীব্র র‍্যাশ বা অজ্ঞান হয়ে গেলে জরুরি চিকিৎসা নিন।",
+    sampleDemoPrice: "নমুনা ডেমো দাম", strengthLabel: "মাত্রা", formLabel: "ধরন",
+    drugClassLabel: "ওষুধের শ্রেণি", compareAllBrands: "সব ব্র্যান্ডের তুলনা", genericPage: "জেনেরিক পেজ",
+    backToMedicine: "← {brand}-এ ফিরুন",
+    alternatesTitle: "বিকল্প ব্র্যান্ড — {generic}",
+    alternatesSub: "{generic}-এর সব ব্র্যান্ড। সর্বনিম্ন নমুনা দাম চিহ্নিত করা আছে; প্যাকের আকার ভিন্ন হতে পারে, তাই একক দাম দেখে তুলনা করুন।",
+    alternatesFor: "{brand} ({strength} · {form})-এর বিকল্প দেখানো হচ্ছে",
+    sameStrengthForm: "একই মাত্রা ও ধরন", otherStrengthForm: "অন্য মাত্রা / ধরন",
+    sortByPrice: "দাম অনুযায়ী সাজান", sortByName: "নাম অনুযায়ী সাজান",
+    filterAlternates: "ব্র্যান্ড বা প্রস্তুতকারক দিয়ে ছাঁকুন…",
+    noAlternates: "আপনার ছাঁকনিতে কোনো বিকল্প ব্র্যান্ড মেলেনি।",
+    alternatesCount: "এই জেনেরিকের {n}টি ব্র্যান্ড",
+    genericsTitle: "জেনেরিক", genericsSub: "ক্যাটালগের সব জেনেরিক, ব্র্যান্ডের সংখ্যা ও নমুনা দামের পরিসরসহ।",
+    filterGenerics: "জেনেরিক ছাঁকুন…", brandsCount: "{n}টি ব্র্যান্ড", sampleRange: "নমুনা পরিসর",
+    viewBrands: "ব্র্যান্ড দেখুন", compare: "তুলনা", noGenericMatch: "কোনো জেনেরিক মেলেনি।",
+    dosage: "মাত্রা", adults: "প্রাপ্তবয়স্ক", children: "শিশু", precautions: "সতর্কতা",
+    pregnancy: "গর্ভাবস্থা", sampleRangeLine: "নমুনা দামের পরিসর:",
+    brandsOf: "{generic}-এর ব্র্যান্ড", lowestFirst: "সর্বনিম্ন নমুনা দাম আগে।",
+    compareTitle: "দামের তুলনা — {generic}",
+    compareSub: "একই জেনেরিক, ভিন্ন ব্র্যান্ড। শুধু নমুনা ডেমো দাম; প্যাকের আকার ভিন্ন হতে পারে, তাই সাবধানে তুলনা করুন।",
+    manufacturersTitle: "প্রস্তুতকারক", manufacturersSub: "এই ক্যাটালগে থাকা ওষুধ কোম্পানি।",
+    medicinesCount: "{n}টি ওষুধ", genericsCount: "{n}টি জেনেরিক",
+    viewMedicines: "ওষুধ দেখুন", inCatalogue: "ক্যাটালগে {n}টি ওষুধ।",
+    classesTitle: "ওষুধের শ্রেণি", classesSub: "ব্যবহার অনুযায়ী ওষুধের দল।", browse: "দেখুন",
+    bookmarksTitle: "বুকমার্ক", bookmarksSub: "শুধু এই ডিভাইসে সংরক্ষিত।",
+    noBookmarks: "এখনো কোনো বুকমার্ক নেই। যেকোনো ওষুধে তারায় চাপ দিন।",
+    aboutTitle: "মেডসেবা সম্পর্কে",
+    aboutP1: "মেডসেবা সোলাইমান সাওনের পোর্টফোলিওর জন্য তৈরি বাংলাদেশের ওষুধ-নির্দেশিকা ডেমো। এখানে দেখানো হয়েছে কীভাবে ওষুধের তথ্যসেবা সাজানো যায়: ব্র্যান্ড, জেনেরিক বা প্রস্তুতকারক দিয়ে খোঁজা, ওষুধের শ্রেণি দেখা, মাত্রা ও নিরাপত্তার তথ্য জানা এবং একই জেনেরিকের নমুনা দাম তুলনা করা।",
+    aboutCount: "ক্যাটালগে বর্তমানে জেনেরিক, প্রস্তুতকারক ও ওষুধের শ্রেণি মিলিয়ে {n}টি ওষুধ আছে, এবং আরও ক্যাটালগ তথ্য যোগ হলে তা বাড়তে পারে।",
+    aboutP2: "সব বিবরণ এই ডেমোর জন্য লেখা। ব্র্যান্ড, জেনেরিক ও কোম্পানির নাম বাস্তব পরিচয়; দামগুলো নমুনা মান এবং ক্যাটালগ সম্পূর্ণ নয়।",
+    aboutAdminTitle: "ডেমো অ্যাডমিন",
+    aboutAdmin: "অ্যাডমিনে admin@medsheba.app / Admin@123 দিয়ে লগইন করে ডেমো ওষুধ যোগ, সম্পাদনা বা মুছতে পারবেন। ডেটাবেস সংযুক্ত থাকলে অ্যাডমিনের পরিবর্তন ডেটাবেসে সংরক্ষিত হয়; না হলে তা চলমান ডেমো ক্যাটালগে প্রয়োগ হয়।",
+    dataSourcesTitle: "তথ্যের উৎস",
+    dsSeedTitle: "বর্তমান ডেমো ক্যাটালগ",
+    dsSeed: "বর্তমান ডেমো তথ্যে আছে সর্বজনীন ফার্মাকোলজি তথ্যের নিজের ভাষায় লেখা সারসংক্ষেপ, বাস্তব ব্র্যান্ড, জেনেরিক ও কোম্পানির পরিচয় এবং নমুনা ডেমো দাম। MedEx বা অন্য কোনো কপিরাইটযুক্ত ওয়েবসাইট থেকে কিছু কপি বা স্ক্র্যাপ করা হয়নি।",
+    dsBulkTitle: "ঐচ্ছিক বড় ক্যাটালগের উৎস",
+    dsBulk: "BDMedData (CC0) থেকে বড় ক্যাটালগ তৈরি করা যায়, যা DGDA-এর সর্বজনীন রেজিস্ট্রি থেকে তৈরি। এটি প্রকল্প পেজে এবং Hugging Face-এর ডেটাসেট হিসেবে CC0 লাইসেন্সে পাওয়া যায়; পুনঃব্যবহারের সময় BDMedData / DGDA সর্বজনীন রেজিস্ট্রির কৃতিত্ব উল্লেখ করুন।",
+    dsMonoTitle: "মনোগ্রাফ সমৃদ্ধির উৎস",
+    dsMono: "ওষুধের মনোগ্রাফের বিবরণ openFDA (সর্বজনীন ডোমেইন) এবং মার্কিন National Library of Medicine (NLM)-এর DailyMed / RxNorm-এর মতো বিনামূল্যের সর্বজনীন উৎস থেকে সমৃদ্ধ করা যায়।",
+    dsDisclaimer: "উৎস যাই হোক, এই সাইটটি নমুনা দামসহ একটি ডেমো এবং এটি চিকিৎসা পরামর্শ নয়। ব্যবহারের আগে চিকিৎসক বা ফার্মাসিস্টের কাছ থেকে ওষুধের তথ্য যাচাই করুন।",
+    adminLoginTitle: "অ্যাডমিন লগইন", email: "ইমেইল", password: "পাসওয়ার্ড", signIn: "সাইন ইন",
+    loginNote: "ডেমো লগইন আগে থেকে দেওয়া আছে। সাধারণ দেখার জন্য লগইন লাগে না।",
+    signedIn: "অ্যাডমিন হিসেবে সাইন ইন হয়েছে",
+    adminTitle: "অ্যাডমিন — ওষুধ",
+    adminSub: "ক্যাটালগের ওষুধ যোগ বা সম্পাদনা করুন। ডেটাবেস সংযুক্ত থাকলে পরিবর্তন ডেটাবেসে সংরক্ষিত হয়।",
+    addMedicine: "ওষুধ যোগ করুন", editMedicine: "সম্পাদনা — {brand}",
+    fBrand: "ব্র্যান্ড", fGeneric: "জেনেরিক", fStrength: "মাত্রা", fForm: "ধরন",
+    fManufacturer: "প্রস্তুতকারক", fPack: "প্যাক", fPackSize: "প্যাকের আকার",
+    fPrice: "নমুনা দাম (টাকা)", fUnitPrice: "একক দাম (টাকা)", fStripPrice: "স্ট্রিপের দাম (টাকা)",
+    fDrugClass: "ওষুধের শ্রেণি", fIndication: "নির্দেশনা", fAdultDosage: "প্রাপ্তবয়স্কদের মাত্রা",
+    fChildDosage: "শিশুদের মাত্রা", fSideEffects: "পার্শ্বপ্রতিক্রিয়া", fPrecautions: "সতর্কতা",
+    fPregnancy: "গর্ভাবস্থা", fStorage: "সংরক্ষণ",
+    saveMedicine: "ওষুধ সংরক্ষণ করুন", clear: "মুছুন", resetData: "ক্যাটালগ তথ্য রিসেট করুন", signOut: "সাইন আউট",
+    catalogue: "ক্যাটালগ", filter: "ছাঁকুন…", loadingDots: "লোড হচ্ছে…", auditLog: "অডিট লগ",
+    noChanges: "এখনো কোনো পরিবর্তন নেই।", edit: "সম্পাদনা", delete: "মুছুন", noMedicines: "কোনো ওষুধ নেই।",
+    deleteConfirm: "এই ডেমো ওষুধটি মুছবেন?", deleted: "মোছা হয়েছে", saved: "ওষুধ সংরক্ষিত হয়েছে",
+    dataReset: "ক্যাটালগ তথ্য রিসেট হয়েছে", pageNotFound: "পেজ পাওয়া যায়নি।", goHome: "হোমে যান",
+    requestFailed: "অনুরোধ ব্যর্থ হয়েছে",
+    referencesTitle: "তথ্যসূত্র",
+    referencesSub: "ক্যাটালগ ও মনোগ্রাফের তথ্য কোথা থেকে আসে এবং প্রতিটি উৎস থেকে কী নেওয়া যেতে পারে।",
+    refProvides: "কী পাওয়া যায়", refLicense: "লাইসেন্স", refVisit: "উৎস দেখুন",
+    footerRefLine: "তথ্যের উৎস ও লাইসেন্স:",
+    detailSourceNote: "ডেমোর জন্য সংক্ষেপে দেওয়া তথ্য; চিকিৎসক/ফার্মাসিস্টের কাছ থেকে যাচাই করুন।",
+    seeReferences: "তথ্যসূত্র দেখুন",
+    refNoteTitle: "বর্তমান ডেমো বিষয়বস্তু সম্পর্কে",
+    refNote: "বর্তমান ডেমো মনোগ্রাফগুলো সর্বজনীন ফার্মাকোলজি তথ্যের নিজের ভাষায় লেখা সারসংক্ষেপ, নমুনা দামসহ। MedEx বা কোনো বাণিজ্যিক ওয়েবসাইট থেকে কিছু কপি করা হয়নি।",
+    refDgdaWhat: "বাংলাদেশের সরকারি ওষুধ রেজিস্ট্রি — ব্র্যান্ড, জেনেরিক ও কোম্পানির নিবন্ধনের তথ্য।",
+    refDgdaLic: "সরকারি সর্বজনীন রেজিস্ট্রি",
+    refBdmedWhat: "DGDA সর্বজনীন রেজিস্ট্রি থেকে তৈরি উন্মুক্ত ক্যাটালগ ডেটাসেট; ব্র্যান্ড/জেনেরিক/কোম্পানির ক্যাটালগ তথ্যের ঐচ্ছিক বড় আমদানির উৎস।",
+    refBdmedLic: "CC0 (সর্বজনীন ডোমেইন); কৃতিত্ব উল্লেখ করলে ভালো",
+    refHfWhat: "DGDA-ভিত্তিক ওষুধ ডেটাসেটের সমৃদ্ধ সংস্করণ, ঐচ্ছিক বড় ক্যাটালগ আমদানির জন্য।",
+    refHfLic: "CC0 (সর্বজনীন ডোমেইন); কৃতিত্ব উল্লেখ করলে ভালো",
+    refFdaWhat: "মার্কিন FDA-এর ওষুধের লেবেল, প্রতিকূল ঘটনা ও সংশ্লিষ্ট তথ্য; শুধু মনোগ্রাফ সমৃদ্ধির বিনামূল্যের উৎস হিসেবে।",
+    refFdaLic: "সর্বজনীন ডোমেইন",
+    refDailyWhat: "সরকারি মার্কিন ওষুধের লেবেল (NLM); মাত্রা ও সতর্কতার মতো মনোগ্রাফ সমৃদ্ধির বিনামূল্যের উৎস।",
+    refDailyLic: "বিনামূল্যে ব্যবহারযোগ্য (NLM)",
+    refRxWhat: "মানসম্মত ওষুধের নাম ও পরিচয় (NLM), জেনেরিক ও ব্র্যান্ড ধারাবাহিকভাবে মেলানোর জন্য।",
+    refRxLic: "বিনামূল্যে ব্যবহারযোগ্য (NLM)",
+  },
+};
+let lang = localStorage.getItem("medsheba-lang") === "bn" ? "bn" : "en";
+function t(key, vars) {
+  let s = (I18N[lang] && I18N[lang][key]) || I18N.en[key] || key;
+  if (vars) Object.keys(vars).forEach((k) => { s = s.split("{" + k + "}").join(String(vars[k])); });
+  return s;
+}
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.body.classList.toggle("lang-bn", lang === "bn");
+  document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll(".lang-btn").forEach((b) => {
+    const active = b.dataset.lang === lang;
+    b.classList.toggle("active", active);
+    b.setAttribute("aria-pressed", active ? "true" : "false");
+  });
+  const themeBtn = document.getElementById("themeBtn");
+  if (themeBtn) {
+    const label = lang === "bn" ? "ডার্ক মোড বদলান" : "Toggle dark mode";
+    themeBtn.title = label; themeBtn.setAttribute("aria-label", label);
+  }
+}
+function setLang(next) {
+  lang = next === "bn" ? "bn" : "en";
+  localStorage.setItem("medsheba-lang", lang);
+  applyLang();
+  router();
+}
+/* Bangla monograph field with English fallback */
+const bnOr = (m, bnKey, enVal) => (lang === "bn" && m && m.bn && m.bn[bnKey]) ? m.bn[bnKey] : enVal;
 
 async function api(path, opts) {
   const res = await fetch(path, opts);
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || "Request failed");
+  if (!res.ok) throw new Error(data.error || t("requestFailed"));
   return data;
 }
 function toast(msg) {
-  const t = document.getElementById("toast");
-  t.textContent = msg; t.hidden = false;
-  setTimeout(() => (t.hidden = true), 2600);
+  const el = document.getElementById("toast");
+  el.textContent = msg; el.hidden = false;
+  setTimeout(() => (el.hidden = true), 2600);
 }
 const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
   set(k, v) { localStorage.setItem(k, JSON.stringify(v)); },
 };
+const slim = (m) => ({
+  id: m.id, brand: m.brand, generic: m.generic, strength: m.strength, form: m.form,
+  manufacturer: m.manufacturer, pack: m.pack, packSize: m.packSize, price: m.price,
+  unitPrice: m.unitPrice, stripPrice: m.stripPrice, drugClass: m.drugClass,
+});
 const bookmarks = () => store.get("medsheba-bookmarks", []);
 function isBookmarked(id) { return bookmarks().some((m) => m.id === id); }
 function toggleBookmark(med) {
   let list = bookmarks();
-  if (list.some((m) => m.id === med.id)) { list = list.filter((m) => m.id !== med.id); toast("Bookmark removed"); }
-  else { list.unshift({ id: med.id, brand: med.brand, generic: med.generic, strength: med.strength, form: med.form, manufacturer: med.manufacturer, pack: med.pack, price: med.price, drugClass: med.drugClass }); toast("Bookmarked"); }
+  if (list.some((m) => m.id === med.id)) { list = list.filter((m) => m.id !== med.id); toast(t("bookmarkRemoved")); }
+  else { list.unshift(slim(med)); toast(t("bookmarked")); }
   store.set("medsheba-bookmarks", list.slice(0, 50));
 }
 function rememberViewed(med) {
   let list = store.get("medsheba-recent", []).filter((m) => m.id !== med.id);
-  list.unshift({ id: med.id, brand: med.brand, generic: med.generic, strength: med.strength, form: med.form, manufacturer: med.manufacturer, pack: med.pack, price: med.price, drugClass: med.drugClass });
+  list.unshift(slim(med));
   store.set("medsheba-recent", list.slice(0, 8));
 }
+const disclaimer = () => `<div class="notice"><strong>${esc(t("demoNoticeTitle"))}</strong> ${esc(t("demoNotice"))}</div>`;
 
 function medCard(m, cheapestId) {
   return `<article class="card med-card">
@@ -38,17 +330,18 @@ function medCard(m, cheapestId) {
       <div class="tile" aria-hidden="true">${esc(initials(m.brand))}</div>
       <div>
         <h3><a href="#/medicine/${esc(m.id)}">${esc(m.brand)}</a></h3>
-        <div class="generic">${esc(m.generic)} · ${esc(m.strength)} · ${esc(m.form)}</div>
+        <div class="generic">${esc(t("genericLabel"))}: ${esc(m.generic)} · ${esc(m.strength)} · ${esc(m.form)}</div>
         <span class="badge">${esc(m.drugClass)}</span>
-        ${cheapestId === m.id ? '<span class="badge cheapest">Lowest sample price</span>' : ""}
+        ${cheapestId === m.id ? `<span class="badge cheapest">${esc(t("lowestSample"))}</span>` : ""}
       </div>
-      <button class="bookmark ${isBookmarked(m.id) ? "active" : ""}" data-bookmark="${esc(m.id)}" title="Bookmark" aria-label="Bookmark ${esc(m.brand)}">★</button>
+      <button class="bookmark ${isBookmarked(m.id) ? "active" : ""}" data-bookmark="${esc(m.id)}" title="${esc(t("bookmark"))}" aria-label="${esc(t("bookmark"))} ${esc(m.brand)}">★</button>
     </div>
-    <div class="generic">${esc(m.manufacturer)} · ${esc(m.pack)}</div>
-    <div class="price">${taka(m.price)} <small>sample price</small></div>
+    <div class="generic">${esc(t("manufacturerLabel"))}: ${esc(m.manufacturer)} · ${esc(m.packSize || m.pack || "")}</div>
+    <div class="price">${taka(m.price)} <small>${esc(t("samplePrice"))}${hasPrice(m.unitPrice) ? ` · ${esc(t("unitPrice"))} ${taka(m.unitPrice)}` : ""}</small></div>
     <div class="card-actions">
-      <a class="btn small" href="#/medicine/${esc(m.id)}">Details</a>
-      <a class="btn small ghost-dark" href="#/compare/${encodeURIComponent(m.generic)}">Compare prices</a>
+      <a class="btn small" href="#/medicine/${esc(m.id)}">${esc(t("details"))}</a>
+      <a class="btn small ghost-dark" href="#/alternates/${esc(m.id)}">${esc(t("alternateBrands"))}</a>
+      <a class="btn small ghost-dark" href="#/compare/${encodeURIComponent(m.generic)}">${esc(t("comparePrices"))}</a>
     </div>
   </article>`;
 }
@@ -60,7 +353,6 @@ function bindBookmarks(meds) {
     };
   });
 }
-const disclaimer = `<div class="notice"><strong>Demo notice:</strong> Sample data and sample prices for a portfolio project. Not medical advice — consult a doctor or pharmacist before taking any medicine.</div>`;
 
 async function viewHome() {
   const [stats, classes, popular] = await Promise.all([
@@ -69,45 +361,45 @@ async function viewHome() {
   const recent = store.get("medsheba-recent", []);
   app.innerHTML = `
   <section class="hero">
-    <h1>Find medicine information, simply.</h1>
-    <p>Search by brand, generic or manufacturer. Compare sample prices of the same generic and browse drug classes — made for Bangladesh.</p>
+    <h1>${esc(t("heroTitle"))}</h1>
+    <p>${esc(t("heroText"))}</p>
     <div class="search-box">
       <form class="search-row" id="heroSearch">
-        <input id="heroInput" type="search" placeholder="Search brand, generic or company… e.g. Napa, Paracetamol, Square" autocomplete="off" aria-label="Search medicines">
-        <button class="btn" type="submit">Search</button>
+        <input id="heroInput" type="search" placeholder="${esc(t("searchPlaceholder"))}" autocomplete="off" aria-label="${esc(t("search"))}">
+        <button class="btn" type="submit">${esc(t("search"))}</button>
       </form>
       <div class="suggest" id="suggest" hidden></div>
     </div>
-    <div class="popular">Popular:
+    <div class="popular">${esc(t("popular"))}
       ${["Napa", "Paracetamol", "Seclo", "Azithromycin", "Metformin", "Salbutamol"].map((q) => `<button data-pop="${q}">${q}</button>`).join("")}
     </div>
   </section>
   <section class="stats">
-    <div class="stat"><b>${stats.medicines}</b><span>Medicines</span></div>
-    <div class="stat"><b>${stats.generics}</b><span>Generics</span></div>
-    <div class="stat"><b>${stats.manufacturers}</b><span>Manufacturers</span></div>
-    <div class="stat"><b>${stats.classes}</b><span>Drug classes</span></div>
+    <div class="stat"><b>${stats.medicines}</b><span>${esc(t("statMedicines"))}</span></div>
+    <div class="stat"><b>${stats.generics}</b><span>${esc(t("statGenerics"))}</span></div>
+    <div class="stat"><b>${stats.manufacturers}</b><span>${esc(t("statManufacturers"))}</span></div>
+    <div class="stat"><b>${stats.classes}</b><span>${esc(t("statClasses"))}</span></div>
   </section>
-  ${recent.length ? `<section class="section"><div class="section-head"><div><h2>Recently viewed</h2><p>Picked up from this device.</p></div></div>
+  ${recent.length ? `<section class="section"><div class="section-head"><div><h2>${esc(t("recentlyViewed"))}</h2><p>${esc(t("recentSub"))}</p></div></div>
     <div class="grid">${recent.slice(0, 3).map((m) => medCard(m)).join("")}</div></section>` : ""}
   <section class="section">
-    <div class="section-head"><div><h2>Browse by drug class</h2><p>Start from the type of medicine you need.</p></div><a href="#/classes">All classes →</a></div>
+    <div class="section-head"><div><h2>${esc(t("browseClass"))}</h2><p>${esc(t("browseClassSub"))}</p></div><a href="#/classes">${esc(t("allClasses"))}</a></div>
     <div class="chips">${classes.classes.map((c) => `<a class="chip" href="#/class/${encodeURIComponent(c.name)}">${esc(c.name)} <b>${c.medicines}</b></a>`).join("")}</div>
   </section>
   <section class="section">
-    <div class="section-head"><div><h2>Common medicines</h2><p>Frequently searched brands in this demo catalogue.</p></div><a href="#/search">View all →</a></div>
+    <div class="section-head"><div><h2>${esc(t("commonMedicines"))}</h2><p>${esc(t("commonSub"))}</p></div><a href="#/search">${esc(t("viewAll"))}</a></div>
     <div class="grid" id="popularGrid">${popular.medicines.slice(0, 6).map((m) => medCard(m)).join("")}</div>
-    ${popular.medicines.length > 6 ? `<button class="btn ghost-dark show-more" id="showMorePopular">Show more</button>` : ""}
+    ${popular.medicines.length > 6 ? `<button class="btn ghost-dark show-more" id="showMorePopular">${esc(t("showMore"))}</button>` : ""}
   </section>
   <section class="section">
-    <div class="section-head"><div><h2>Health tips</h2><p>Small habits that make medicines safer.</p></div></div>
+    <div class="section-head"><div><h2>${esc(t("healthTips"))}</h2><p>${esc(t("healthTipsSub"))}</p></div></div>
     <div class="tips">
-      <article class="card tip"><h3>Finish antibiotic courses</h3><p>Stopping early can let infection return and helps resistance grow. Take antibiotics only when prescribed.</p></article>
-      <article class="card tip"><h3>Check the generic name</h3><p>Different brands can contain the same generic. Comparing generics helps you understand price differences.</p></article>
-      <article class="card tip"><h3>Store medicines safely</h3><p>Keep medicines dry, away from heat and out of children's reach. Check expiry dates before use.</p></article>
+      <article class="card tip"><h3>${esc(t("tip1Title"))}</h3><p>${esc(t("tip1"))}</p></article>
+      <article class="card tip"><h3>${esc(t("tip2Title"))}</h3><p>${esc(t("tip2"))}</p></article>
+      <article class="card tip"><h3>${esc(t("tip3Title"))}</h3><p>${esc(t("tip3"))}</p></article>
     </div>
   </section>
-  ${disclaimer}`;
+  ${disclaimer()}`;
   bindBookmarks([...popular.medicines, ...recent]);
   const moreBtn = document.getElementById("showMorePopular");
   if (moreBtn) moreBtn.onclick = () => {
@@ -126,8 +418,9 @@ async function viewHome() {
       if (q.length < 2) { suggest.hidden = true; return; }
       const { suggestions } = await api("/api/search/suggest?q=" + encodeURIComponent(q));
       if (!suggestions.length) { suggest.hidden = true; return; }
+      const typeLabel = (ty) => t(ty === "Brand" ? "typeBrand" : ty === "Generic" ? "typeGeneric" : "typeManufacturer");
       suggest.innerHTML = suggestions.map((s) =>
-        `<button data-type="${esc(s.type)}" data-label="${esc(s.label)}" data-id="${esc(s.medicineId || "")}"><span>${esc(s.label)} <small>${esc(s.sub)}</small></span><small>${esc(s.type)}</small></button>`).join("");
+        `<button data-type="${esc(s.type)}" data-label="${esc(s.label)}" data-id="${esc(s.medicineId || "")}"><span>${esc(s.label)} <small>${esc(s.sub)}</small></span><small>${esc(typeLabel(s.type))}</small></button>`).join("");
       suggest.hidden = false;
       suggest.querySelectorAll("button").forEach((b) => (b.onclick = () => {
         if (b.dataset.type === "Brand" && b.dataset.id) location.hash = "#/medicine/" + b.dataset.id;
@@ -147,23 +440,23 @@ async function viewSearch(params) {
   let page = 1;
   const state = { q: params.get("q") || "", form: "", manufacturer: "", drugClass: "", sort: "name" };
   app.innerHTML = `
-    <h1 class="page-title">Medicines</h1>
-    <p class="muted">Search and filter the demo catalogue. Prices are sample values.</p>
+    <h1 class="page-title">${esc(t("medicinesTitle"))}</h1>
+    <p class="muted">${esc(t("medicinesSub"))}</p>
     <form class="toolbar" id="filters">
-      <input name="q" type="search" placeholder="Brand, generic or company…" value="${esc(state.q)}" aria-label="Search">
-      <select name="form" aria-label="Dosage form"><option value="">All forms</option>${stats.forms.map((f) => `<option>${esc(f)}</option>`).join("")}</select>
-      <select name="manufacturer" aria-label="Manufacturer"><option value="">All manufacturers</option>${manufacturers.manufacturers.map((m) => `<option>${esc(m.name)}</option>`).join("")}</select>
-      <select name="drugClass" aria-label="Drug class"><option value="">All classes</option>${classes.classes.map((c) => `<option>${esc(c.name)}</option>`).join("")}</select>
+      <input name="q" type="search" placeholder="${esc(t("filterPlaceholder"))}" value="${esc(state.q)}" aria-label="${esc(t("search"))}">
+      <select name="form" aria-label="${esc(t("formLabel"))}"><option value="">${esc(t("allForms"))}</option>${(stats.forms || []).map((f) => `<option value="${esc(f)}">${esc(f)}</option>`).join("")}</select>
+      <select name="manufacturer" aria-label="${esc(t("manufacturerLabel"))}"><option value="">${esc(t("allManufacturers"))}</option>${manufacturers.manufacturers.map((m) => `<option value="${esc(m.name)}">${esc(m.name)}</option>`).join("")}</select>
+      <select name="drugClass" aria-label="${esc(t("drugClassLabel"))}"><option value="">${esc(t("allClassesOpt"))}</option>${classes.classes.map((c) => `<option value="${esc(c.name)}">${esc(c.name)}</option>`).join("")}</select>
       <select name="sort" aria-label="Sort">
-        <option value="name">Sort: Name</option><option value="price-asc">Price: Low to high</option>
-        <option value="price-desc">Price: High to low</option><option value="popular">Popular first</option>
+        <option value="name">${esc(t("sortName"))}</option><option value="price-asc">${esc(t("sortPriceAsc"))}</option>
+        <option value="price-desc">${esc(t("sortPriceDesc"))}</option><option value="popular">${esc(t("sortPopular"))}</option>
       </select>
-      <button class="btn" type="submit">Search</button>
+      <button class="btn" type="submit">${esc(t("search"))}</button>
     </form>
     <p class="muted" id="resultCount"></p>
     <div class="grid" id="results"></div>
-    <button class="btn ghost-dark show-more" id="moreBtn" hidden>Show more</button>
-    ${disclaimer}`;
+    <button class="btn ghost-dark show-more" id="moreBtn" hidden>${esc(t("showMore"))}</button>
+    ${disclaimer()}`;
   const results = document.getElementById("results");
   const moreBtn = document.getElementById("moreBtn");
   let all = [];
@@ -172,8 +465,8 @@ async function viewSearch(params) {
     const qs = new URLSearchParams({ search: state.q, form: state.form, manufacturer: state.manufacturer, drugClass: state.drugClass, sort: state.sort, page, limit: 12 });
     const data = await api("/api/medicines?" + qs);
     all = all.concat(data.medicines);
-    document.getElementById("resultCount").textContent = data.total + " medicine(s) found";
-    results.innerHTML = all.length ? all.map((m) => medCard(m)).join("") : `<div class="card empty">No medicine matched. Try a generic name such as Paracetamol.</div>`;
+    document.getElementById("resultCount").textContent = t("foundCount", { n: data.total });
+    results.innerHTML = all.length ? all.map((m) => medCard(m)).join("") : `<div class="card empty">${esc(t("noMatch"))}</div>`;
     bindBookmarks(all);
     moreBtn.hidden = page >= data.pages;
   }
@@ -187,93 +480,164 @@ async function viewSearch(params) {
   await load(true);
 }
 
-function altTable(alternatives, cheapestId) {
+function altTable(alternatives, cheapestId, currentId) {
   return `<div class="table-wrap"><table>
-    <thead><tr><th>Brand</th><th>Strength / Form</th><th>Manufacturer</th><th>Pack</th><th>Sample price</th></tr></thead>
-    <tbody>${alternatives.map((m) => `<tr class="${m.id === cheapestId ? "cheapest-row" : ""}">
-      <td><a href="#/medicine/${esc(m.id)}"><strong>${esc(m.brand)}</strong></a> ${m.id === cheapestId ? '<span class="badge cheapest">Lowest</span>' : ""}</td>
-      <td>${esc(m.strength)} · ${esc(m.form)}</td><td>${esc(m.manufacturer)}</td><td>${esc(m.pack)}</td>
-      <td><strong>${taka(m.price)}</strong></td></tr>`).join("")}</tbody></table></div>`;
+    <thead><tr><th>${esc(t("brandCol"))}</th><th>${esc(t("strengthFormCol"))}</th><th>${esc(t("manufacturerCol"))}</th><th>${esc(t("unitPrice"))}</th><th>${esc(t("stripPrice"))}</th><th>${esc(t("packPrice"))}</th></tr></thead>
+    <tbody>${alternatives.map((m) => `<tr class="${m.id === cheapestId ? "cheapest-row" : ""}${m.id === currentId ? " current-row" : ""}">
+      <td><a href="#/medicine/${esc(m.id)}"><strong>${esc(m.brand)}</strong></a>
+        ${m.id === cheapestId ? `<span class="badge cheapest">${esc(t("lowest"))}</span>` : ""}
+        ${m.id === currentId ? `<span class="badge">${esc(t("currentBrand"))}</span>` : ""}</td>
+      <td>${esc(m.strength)} · ${esc(m.form)}</td><td>${esc(m.manufacturer)}</td>
+      <td>${hasPrice(m.unitPrice) ? "<strong>" + taka(m.unitPrice) + "</strong>" : "—"}</td>
+      <td>${hasPrice(m.stripPrice) ? taka(m.stripPrice) : "—"}</td>
+      <td><strong>${taka(m.price)}</strong><br><small class="muted">${esc(m.packSize || m.pack || "")}</small></td></tr>`).join("")}</tbody></table></div>`;
 }
+
+const detailSection = (title, body) => body ? `<section class="detail-section"><h2>${esc(title)}</h2>${body}</section>` : "";
+const para = (text) => text ? `<p>${esc(text)}</p>` : "";
 
 async function viewMedicine(id) {
   const { medicine: m, alternatives, sameClass, cheapestId } = await api("/api/medicines/" + encodeURIComponent(id));
   rememberViewed(m);
-  const tabs = {
-    Overview: `<p>${esc(m.indication)}</p><dl class="kv">
-      <dt>Generic</dt><dd><a href="#/generic/${encodeURIComponent(m.generic)}">${esc(m.generic)}</a></dd>
-      <dt>Drug class</dt><dd><a href="#/class/${encodeURIComponent(m.drugClass)}">${esc(m.drugClass)}</a></dd>
-      <dt>Manufacturer</dt><dd><a href="#/manufacturer/${encodeURIComponent(m.manufacturer)}">${esc(m.manufacturer)}</a></dd>
-      <dt>Storage</dt><dd>${esc(m.storage)}</dd></dl>`,
-    Dosage: `<h3>Adults</h3><p>${esc(m.dosageAdult)}</p><h3>Children</h3><p>${esc(m.dosageChild)}</p>
-      <p class="muted">General information only. Your prescribed dose may differ.</p>`,
-    "Side Effects": `<p>${esc(m.sideEffects)}</p><p class="muted">Seek urgent care for breathing difficulty, swelling of lips/tongue, severe rash or fainting after any medicine.</p>`,
-    Precautions: `<p>${esc(m.precautions)}</p><h3>Pregnancy</h3><p>${esc(m.pregnancy)}</p>`,
-  };
+  const bnIndication = lang === "bn" && m.bn && m.bn.indication;
+  const indicationsBody = bnIndication
+    ? para(m.bn.indication)
+    : (Array.isArray(m.indications) && m.indications.length
+      ? `<ul class="bullet-list">${m.indications.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>`
+      : para(m.indication));
+  const bnDosage = lang === "bn" && m.bn && m.bn.dosage;
+  const dosageBody = (bnDosage
+    ? para(m.bn.dosage)
+    : `${m.dosageAdult ? `<h3>${esc(t("adultDose"))}</h3>${para(m.dosageAdult)}` : ""}${m.dosageChild ? `<h3>${esc(t("childDose"))}</h3>${para(m.dosageChild)}` : ""}`)
+    + `<p class="muted">${esc(t("dosageNote"))}</p>`;
+  const sideBody = para(bnOr(m, "sideEffects", m.sideEffects))
+    + (m.sideEffects || (m.bn && m.bn.sideEffects) ? `<p class="muted">${esc(t("sideEffectNote"))}</p>` : "");
   app.innerHTML = `
-    <p class="breadcrumb"><a href="#/">Home</a> / <a href="#/search">Medicines</a> / ${esc(m.brand)}</p>
+    <p class="breadcrumb"><a href="#/">${esc(t("navHome"))}</a> / <a href="#/search">${esc(t("navMedicines"))}</a> / ${esc(m.brand)}</p>
     <div class="detail-grid">
       <div>
         <article class="card">
           <div class="med-top"><div class="tile">${esc(initials(m.brand))}</div>
             <div><h1 style="margin:0">${esc(m.brand)}</h1>
-            <div class="generic">${esc(m.generic)} · ${esc(m.strength)} · ${esc(m.form)}</div>
-            <span class="badge">${esc(m.drugClass)}</span></div>
-            <button class="bookmark ${isBookmarked(m.id) ? "active" : ""}" id="bmBtn" title="Bookmark">★</button>
+            <div class="generic">${esc(t("genericLabel"))}: <a href="#/generic/${encodeURIComponent(m.generic)}">${esc(m.generic)}</a> · ${esc(m.strength)}</div>
+            <div class="generic">${esc(t("manufacturerLabel"))}: <a href="#/manufacturer/${encodeURIComponent(m.manufacturer)}">${esc(m.manufacturer)}</a></div>
+            <span class="badge">${esc(m.form)}</span> <span class="badge">${esc(m.drugClass)}</span></div>
+            <button class="bookmark ${isBookmarked(m.id) ? "active" : ""}" id="bmBtn" title="${esc(t("bookmark"))}" aria-label="${esc(t("bookmark"))} ${esc(m.brand)}">★</button>
           </div>
-          <div class="tabs" style="margin-top:18px">${Object.keys(tabs).map((t, i) => `<button class="tab ${i === 0 ? "active" : ""}" data-tab="${esc(t)}">${esc(t)}</button>`).join("")}</div>
-          <div id="tabBody">${tabs.Overview}</div>
+          <div class="card-actions">
+            <a class="btn small" href="#/alternates/${esc(m.id)}">${esc(t("alternateBrands"))}</a>
+            <a class="btn small ghost-dark" href="#/compare/${encodeURIComponent(m.generic)}">${esc(t("comparePrices"))}</a>
+          </div>
+          ${detailSection(t("indications"), indicationsBody)}
+          ${detailSection(t("pharmacology"), para(bnOr(m, "pharmacology", m.pharmacology)))}
+          ${detailSection(t("dosageAdmin"), dosageBody)}
+          ${detailSection(t("interaction"), para(bnOr(m, "interactions", m.interactions)))}
+          ${detailSection(t("contraindications"), para(bnOr(m, "contraindications", m.contraindications)))}
+          ${detailSection(t("sideEffects"), sideBody)}
+          ${detailSection(t("pregnancyLactation"), para(bnOr(m, "pregnancy", m.pregnancyLactation || m.pregnancy)))}
+          ${detailSection(t("precautionsWarnings"), para(bnOr(m, "precautions", m.precautions)))}
+          ${detailSection(t("storage"), para(bnOr(m, "storage", m.storage)))}
+          <p class="muted" style="font-size:13px;margin-top:16px">${esc(t("detailSourceNote"))} <a href="#/references">${esc(t("seeReferences"))}</a></p>
         </article>
-        <section class="section">
-          <div class="section-head"><div><h2>Alternatives — same generic</h2><p>Other brands of ${esc(m.generic)}, lowest sample price first.</p></div>
-          <a class="btn small ghost-dark" href="#/compare/${encodeURIComponent(m.generic)}">Price comparison</a></div>
-          ${altTable(alternatives, cheapestId)}
+        <section class="section" id="alternatives">
+          <div class="section-head"><div><h2>${esc(t("alternativesTitle"))}</h2><p>${esc(t("alternativesSub", { generic: m.generic }))}</p></div>
+          <a class="btn small" href="#/alternates/${esc(m.id)}">${esc(t("alternateBrands"))}</a></div>
+          ${altTable(alternatives, cheapestId, m.id)}
         </section>
-        ${sameClass.length ? `<section class="section"><div class="section-head"><div><h2>Same drug class</h2><p>${esc(m.drugClass)}</p></div></div>
+        ${sameClass && sameClass.length ? `<section class="section"><div class="section-head"><div><h2>${esc(t("sameClass"))}</h2><p>${esc(m.drugClass)}</p></div></div>
           <div class="grid two">${sameClass.slice(0, 4).map((x) => medCard(x)).join("")}</div></section>` : ""}
       </div>
-      <aside class="card">
-        <div class="price" style="font-size:30px">${taka(m.price)}</div>
-        <p class="muted" style="margin-top:2px">Sample demo price · ${esc(m.pack)}</p>
+      <aside class="card price-card">
+        <div class="price-rows">
+          ${hasPrice(m.unitPrice) ? `<div class="price-row"><span>${esc(t("unitPrice"))}</span><strong>${taka(m.unitPrice)}</strong></div>` : ""}
+          ${hasPrice(m.stripPrice) ? `<div class="price-row"><span>${esc(t("stripPrice"))}</span><strong>${taka(m.stripPrice)}</strong></div>` : ""}
+          <div class="price-row main"><span>${esc(t("packPrice"))}</span><strong>${taka(m.price)}</strong></div>
+        </div>
+        <p class="muted" style="margin-top:2px">${esc(t("sampleDemoPrice"))} · ${esc(m.packSize || m.pack || "")}${m.pack && m.packSize && m.pack !== m.packSize ? " · " + esc(m.pack) : ""}</p>
         <dl class="kv">
-          <dt>Brand</dt><dd>${esc(m.brand)}</dd>
-          <dt>Generic</dt><dd>${esc(m.generic)}</dd>
-          <dt>Strength</dt><dd>${esc(m.strength)}</dd>
-          <dt>Form</dt><dd>${esc(m.form)}</dd>
-          <dt>Company</dt><dd>${esc(m.manufacturer)}</dd>
+          <dt>${esc(t("brandCol"))}</dt><dd>${esc(m.brand)}</dd>
+          <dt>${esc(t("genericLabel"))}</dt><dd>${esc(m.generic)}</dd>
+          <dt>${esc(t("strengthLabel"))}</dt><dd>${esc(m.strength)}</dd>
+          <dt>${esc(t("formLabel"))}</dt><dd>${esc(m.form)}</dd>
+          <dt>${esc(t("companyLabel"))}</dt><dd>${esc(m.manufacturer)}</dd>
+          <dt>${esc(t("drugClassLabel"))}</dt><dd>${esc(m.drugClass)}</dd>
         </dl>
         <div class="card-actions">
-          <a class="btn small" href="#/compare/${encodeURIComponent(m.generic)}">Compare all brands</a>
-          <a class="btn small ghost-dark" href="#/generic/${encodeURIComponent(m.generic)}">Generic page</a>
+          <a class="btn small" href="#/alternates/${esc(m.id)}">${esc(t("alternateBrands"))}</a>
+          <a class="btn small ghost-dark" href="#/compare/${encodeURIComponent(m.generic)}">${esc(t("compareAllBrands"))}</a>
+          <a class="btn small ghost-dark" href="#/generic/${encodeURIComponent(m.generic)}">${esc(t("genericPage"))}</a>
         </div>
-        ${disclaimer}
+        ${disclaimer()}
       </aside>
     </div>`;
-  document.querySelectorAll("[data-tab]").forEach((b) => (b.onclick = () => {
-    document.querySelectorAll("[data-tab]").forEach((x) => x.classList.remove("active"));
-    b.classList.add("active");
-    document.getElementById("tabBody").innerHTML = tabs[b.dataset.tab];
-  }));
   document.getElementById("bmBtn").onclick = (e) => { toggleBookmark(m); e.currentTarget.classList.toggle("active", isBookmarked(m.id)); };
-  bindBookmarks(sameClass);
+  bindBookmarks(sameClass || []);
+}
+
+async function viewAlternates(id) {
+  const { medicine: m, alternatives, cheapestId } = await api("/api/medicines/" + encodeURIComponent(id));
+  const seen = new Set();
+  const all = [m, ...(alternatives || [])].filter((x) => x && !seen.has(x.id) && seen.add(x.id));
+  let sortMode = "price";
+  let query = "";
+  const priceOf = (x) => hasPrice(x.unitPrice) ? Number(x.unitPrice) : Number(x.price || 0);
+  function render() {
+    const q = query.trim().toLowerCase();
+    const filtered = all.filter((x) => !q || (x.brand + " " + x.manufacturer).toLowerCase().includes(q));
+    const sorter = sortMode === "name"
+      ? (a, b) => a.brand.localeCompare(b.brand)
+      : (a, b) => priceOf(a) - priceOf(b) || a.brand.localeCompare(b.brand);
+    const same = filtered.filter((x) => x.strength === m.strength && x.form === m.form).sort(sorter);
+    const other = filtered.filter((x) => !(x.strength === m.strength && x.form === m.form)).sort(sorter);
+    const body = document.getElementById("altBody");
+    if (!filtered.length) { body.innerHTML = `<div class="card empty">${esc(t("noAlternates"))}</div>`; return; }
+    body.innerHTML =
+      (same.length ? `<section class="section"><div class="section-head"><div><h2>${esc(t("sameStrengthForm"))}</h2><p>${esc(m.strength)} · ${esc(m.form)}</p></div></div>${altTable(same, cheapestId, m.id)}</section>` : "") +
+      (other.length ? `<section class="section"><div class="section-head"><div><h2>${esc(t("otherStrengthForm"))}</h2></div></div>${altTable(other, cheapestId, m.id)}</section>` : "");
+  }
+  app.innerHTML = `
+    <p class="breadcrumb"><a href="#/">${esc(t("navHome"))}</a> / <a href="#/medicine/${esc(m.id)}">${esc(m.brand)}</a> / ${esc(t("alternateBrands"))}</p>
+    <h1 class="page-title">${esc(t("alternatesTitle", { generic: m.generic }))}</h1>
+    <p class="muted">${esc(t("alternatesSub", { generic: m.generic }))}</p>
+    <p class="muted">${esc(t("alternatesFor", { brand: m.brand, strength: m.strength, form: m.form }))} · ${esc(t("alternatesCount", { n: all.length }))}</p>
+    <div class="toolbar alt-controls">
+      <input id="altFilter" type="search" placeholder="${esc(t("filterAlternates"))}" aria-label="${esc(t("filterAlternates"))}">
+      <button class="btn small" id="sortPrice" type="button">${esc(t("sortByPrice"))}</button>
+      <button class="btn small ghost-dark" id="sortName" type="button">${esc(t("sortByName"))}</button>
+      <a class="btn small ghost-dark" href="#/medicine/${esc(m.id)}">${esc(t("backToMedicine", { brand: m.brand }))}</a>
+    </div>
+    <div id="altBody"></div>
+    ${disclaimer()}`;
+  const priceBtn = document.getElementById("sortPrice");
+  const nameBtn = document.getElementById("sortName");
+  function setSort(mode) {
+    sortMode = mode;
+    priceBtn.className = "btn small" + (mode === "price" ? "" : " ghost-dark");
+    nameBtn.className = "btn small" + (mode === "name" ? "" : " ghost-dark");
+    render();
+  }
+  priceBtn.onclick = () => setSort("price");
+  nameBtn.onclick = () => setSort("name");
+  document.getElementById("altFilter").addEventListener("input", (e) => { query = e.target.value; render(); });
+  render();
 }
 
 async function viewGenerics() {
   const { generics } = await api("/api/generics");
-  app.innerHTML = `<h1 class="page-title">Generics</h1><p class="muted">Every generic in the demo catalogue, with brand count and sample price range.</p>
-    <div class="toolbar"><input id="gSearch" type="search" placeholder="Filter generics…"></div>
-    <div class="grid" id="gGrid"></div>${disclaimer}`;
+  app.innerHTML = `<h1 class="page-title">${esc(t("genericsTitle"))}</h1><p class="muted">${esc(t("genericsSub"))}</p>
+    <div class="toolbar"><input id="gSearch" type="search" placeholder="${esc(t("filterGenerics"))}"></div>
+    <div class="grid" id="gGrid"></div>${disclaimer()}`;
   const grid = document.getElementById("gGrid");
   const render = (list) => {
     grid.innerHTML = list.length ? list.map((g) => `<article class="card med-card">
       <h3><a href="#/generic/${encodeURIComponent(g.name)}">${esc(g.name)}</a></h3>
       <span class="badge">${esc(g.drugClass)}</span>
-      <p class="generic">${esc(g.indication)}</p>
-      <div class="generic">${g.brands} brand(s) · ${g.forms.join(", ")}</div>
-      <div class="price">${taka(g.priceMin)} – ${taka(g.priceMax)} <small>sample range</small></div>
-      <div class="card-actions"><a class="btn small" href="#/generic/${encodeURIComponent(g.name)}">View brands</a>
-      <a class="btn small ghost-dark" href="#/compare/${encodeURIComponent(g.name)}">Compare</a></div></article>`).join("")
-      : `<div class="card empty">No generic matched.</div>`;
+      <p class="generic">${esc(bnOr(g, "indication", g.indication))}</p>
+      <div class="generic">${esc(t("brandsCount", { n: g.brands }))} · ${(g.forms || []).join(", ")}</div>
+      <div class="price">${taka(g.priceMin)} – ${taka(g.priceMax)} <small>${esc(t("sampleRange"))}</small></div>
+      <div class="card-actions"><a class="btn small" href="#/generic/${encodeURIComponent(g.name)}">${esc(t("viewBrands"))}</a>
+      <a class="btn small ghost-dark" href="#/compare/${encodeURIComponent(g.name)}">${esc(t("compare"))}</a></div></article>`).join("")
+      : `<div class="card empty">${esc(t("noGenericMatch"))}</div>`;
   };
   render(generics);
   document.getElementById("gSearch").addEventListener("input", (e) => {
@@ -284,104 +648,164 @@ async function viewGenerics() {
 
 async function viewGeneric(name) {
   const g = await api("/api/generics/" + encodeURIComponent(name));
-  app.innerHTML = `<p class="breadcrumb"><a href="#/">Home</a> / <a href="#/generics">Generics</a> / ${esc(g.generic)}</p>
+  const firstId = g.medicines && g.medicines.length ? g.medicines[0].id : null;
+  app.innerHTML = `<p class="breadcrumb"><a href="#/">${esc(t("navHome"))}</a> / <a href="#/generics">${esc(t("navGenerics"))}</a> / ${esc(g.generic)}</p>
     <h1 class="page-title">${esc(g.generic)}</h1>
     <p><span class="badge">${esc(g.drugClass)}</span></p>
-    <article class="card"><p>${esc(g.indication)}</p>
-      <h3>Dosage</h3><p><strong>Adults:</strong> ${esc(g.dosageAdult)}</p><p><strong>Children:</strong> ${esc(g.dosageChild)}</p>
-      <h3>Side effects</h3><p>${esc(g.sideEffects)}</p>
-      <h3>Precautions</h3><p>${esc(g.precautions)}</p>
-      <h3>Pregnancy</h3><p>${esc(g.pregnancy)}</p>
-      <p class="muted">Sample price range: ${taka(g.priceMin)} – ${taka(g.priceMax)}</p></article>
-    <section class="section"><div class="section-head"><div><h2>Brands of ${esc(g.generic)}</h2><p>Lowest sample price first.</p></div>
-      <a class="btn small ghost-dark" href="#/compare/${encodeURIComponent(g.generic)}">Price comparison</a></div>
-      ${altTable(g.medicines, g.cheapestId)}</section>${disclaimer}`;
+    <article class="card">${para(bnOr(g, "indication", g.indication))}
+      ${detailSection(t("pharmacology"), para(bnOr(g, "pharmacology", g.pharmacology)))}
+      <h3>${esc(t("dosage"))}</h3>${lang === "bn" && g.bn && g.bn.dosage
+        ? para(g.bn.dosage)
+        : `<p><strong>${esc(t("adults"))}:</strong> ${esc(g.dosageAdult || "")}</p><p><strong>${esc(t("children"))}:</strong> ${esc(g.dosageChild || "")}</p>`}
+      ${detailSection(t("interaction"), para(bnOr(g, "interactions", g.interactions)))}
+      ${detailSection(t("contraindications"), para(bnOr(g, "contraindications", g.contraindications)))}
+      <h3>${esc(t("sideEffects"))}</h3>${para(bnOr(g, "sideEffects", g.sideEffects))}
+      <h3>${esc(t("precautions"))}</h3>${para(bnOr(g, "precautions", g.precautions))}
+      <h3>${esc(t("pregnancyLactation"))}</h3>${para(bnOr(g, "pregnancy", g.pregnancyLactation || g.pregnancy))}
+      ${detailSection(t("storage"), para(bnOr(g, "storage", g.storage)))}
+      <p class="muted">${esc(t("sampleRangeLine"))} ${taka(g.priceMin)} – ${taka(g.priceMax)}</p>
+      <div class="card-actions">
+        ${firstId ? `<a class="btn small" href="#/alternates/${esc(firstId)}">${esc(t("alternateBrands"))}</a>` : ""}
+        <a class="btn small ghost-dark" href="#/compare/${encodeURIComponent(g.generic)}">${esc(t("priceComparison"))}</a>
+      </div></article>
+    <section class="section"><div class="section-head"><div><h2>${esc(t("brandsOf", { generic: g.generic }))}</h2><p>${esc(t("lowestFirst"))}</p></div>
+      ${firstId ? `<a class="btn small" href="#/alternates/${esc(firstId)}">${esc(t("alternateBrands"))}</a>` : ""}</div>
+      ${altTable(g.medicines, g.cheapestId)}</section>${disclaimer()}`;
 }
 
 async function viewCompare(generic) {
   const data = await api("/api/compare/" + encodeURIComponent(generic));
-  app.innerHTML = `<p class="breadcrumb"><a href="#/">Home</a> / <a href="#/generics">Generics</a> / Compare</p>
-    <h1 class="page-title">Price comparison — ${esc(data.generic)}</h1>
-    <p class="muted">Same generic, different brands. Sample demo prices only; pack sizes may differ, so compare carefully.</p>
+  const firstId = data.comparison && data.comparison.length ? data.comparison[0].id : null;
+  app.innerHTML = `<p class="breadcrumb"><a href="#/">${esc(t("navHome"))}</a> / <a href="#/generics">${esc(t("navGenerics"))}</a> / ${esc(t("compare"))}</p>
+    <h1 class="page-title">${esc(t("compareTitle", { generic: data.generic }))}</h1>
+    <p class="muted">${esc(t("compareSub"))}</p>
+    ${firstId ? `<p><a class="btn small" href="#/alternates/${esc(firstId)}">${esc(t("alternateBrands"))}</a></p>` : ""}
     ${altTable(data.comparison, data.cheapestId)}
     <div class="grid" style="margin-top:18px">${data.comparison.map((m) => medCard(m, data.cheapestId)).join("")}</div>
-    ${disclaimer}`;
+    ${disclaimer()}`;
   bindBookmarks(data.comparison);
 }
 
 async function viewManufacturers() {
   const { manufacturers } = await api("/api/manufacturers");
-  app.innerHTML = `<h1 class="page-title">Manufacturers</h1><p class="muted">Pharmaceutical companies represented in this demo catalogue.</p>
+  app.innerHTML = `<h1 class="page-title">${esc(t("manufacturersTitle"))}</h1><p class="muted">${esc(t("manufacturersSub"))}</p>
     <div class="grid">${manufacturers.map((m) => `<article class="card med-card">
       <div class="med-top"><div class="tile">${esc(initials(m.name))}</div>
       <div><h3><a href="#/manufacturer/${encodeURIComponent(m.name)}">${esc(m.name)}</a></h3>
-      <div class="generic">${m.medicines} medicine(s) · ${m.generics} generic(s)</div></div></div>
-      <div class="chips">${m.classes.slice(0, 4).map((c) => `<span class="chip">${esc(c)}</span>`).join("")}</div>
-      <div class="card-actions"><a class="btn small" href="#/manufacturer/${encodeURIComponent(m.name)}">View medicines</a></div>
-    </article>`).join("")}</div>${disclaimer}`;
+      <div class="generic">${esc(t("medicinesCount", { n: m.medicines }))} · ${esc(t("genericsCount", { n: m.generics }))}</div></div></div>
+      <div class="chips">${(m.classes || []).slice(0, 4).map((c) => `<span class="chip">${esc(c)}</span>`).join("")}</div>
+      <div class="card-actions"><a class="btn small" href="#/manufacturer/${encodeURIComponent(m.name)}">${esc(t("viewMedicines"))}</a></div>
+    </article>`).join("")}</div>${disclaimer()}`;
 }
 
 async function viewManufacturer(name) {
   const data = await api("/api/manufacturers/" + encodeURIComponent(name));
-  app.innerHTML = `<p class="breadcrumb"><a href="#/">Home</a> / <a href="#/manufacturers">Manufacturers</a> / ${esc(data.manufacturer)}</p>
+  app.innerHTML = `<p class="breadcrumb"><a href="#/">${esc(t("navHome"))}</a> / <a href="#/manufacturers">${esc(t("navManufacturers"))}</a> / ${esc(data.manufacturer)}</p>
     <h1 class="page-title">${esc(data.manufacturer)}</h1>
-    <p class="muted">${data.total} medicine(s) in the demo catalogue.</p>
-    <div class="grid">${data.medicines.map((m) => medCard(m)).join("")}</div>${disclaimer}`;
+    <p class="muted">${esc(t("inCatalogue", { n: data.total }))}</p>
+    <div class="grid">${data.medicines.map((m) => medCard(m)).join("")}</div>${disclaimer()}`;
   bindBookmarks(data.medicines);
 }
 
 async function viewClasses() {
   const { classes } = await api("/api/classes");
-  app.innerHTML = `<h1 class="page-title">Drug Classes</h1><p class="muted">Medicines grouped by how they are used.</p>
+  app.innerHTML = `<h1 class="page-title">${esc(t("classesTitle"))}</h1><p class="muted">${esc(t("classesSub"))}</p>
     <div class="grid">${classes.map((c) => `<article class="card med-card">
       <h3><a href="#/class/${encodeURIComponent(c.name)}">${esc(c.name)}</a></h3>
       <p class="generic">${esc(c.description)}</p>
-      <div class="generic">${c.medicines} medicine(s) · ${c.generics} generic(s)</div>
-      <div class="card-actions"><a class="btn small" href="#/class/${encodeURIComponent(c.name)}">Browse</a></div>
-    </article>`).join("")}</div>${disclaimer}`;
+      <div class="generic">${esc(t("medicinesCount", { n: c.medicines }))} · ${esc(t("genericsCount", { n: c.generics }))}</div>
+      <div class="card-actions"><a class="btn small" href="#/class/${encodeURIComponent(c.name)}">${esc(t("browse"))}</a></div>
+    </article>`).join("")}</div>${disclaimer()}`;
 }
 
 async function viewClass(name) {
   const data = await api("/api/classes/" + encodeURIComponent(name));
-  app.innerHTML = `<p class="breadcrumb"><a href="#/">Home</a> / <a href="#/classes">Drug Classes</a> / ${esc(data.drugClass)}</p>
+  app.innerHTML = `<p class="breadcrumb"><a href="#/">${esc(t("navHome"))}</a> / <a href="#/classes">${esc(t("navClasses"))}</a> / ${esc(data.drugClass)}</p>
     <h1 class="page-title">${esc(data.drugClass)}</h1><p class="muted">${esc(data.description)}</p>
-    <p class="muted">${data.total} medicine(s)</p>
-    <div class="grid">${data.medicines.map((m) => medCard(m)).join("")}</div>${disclaimer}`;
+    <p class="muted">${esc(t("medicinesCount", { n: data.total }))}</p>
+    <div class="grid">${data.medicines.map((m) => medCard(m)).join("")}</div>${disclaimer()}`;
   bindBookmarks(data.medicines);
 }
 
 function viewFavorites() {
   const list = bookmarks();
   const recent = store.get("medsheba-recent", []);
-  app.innerHTML = `<h1 class="page-title">Bookmarks</h1>
-    <p class="muted">Saved on this device only.</p>
-    ${list.length ? `<div class="grid">${list.map((m) => medCard(m)).join("")}</div>` : `<div class="card empty">No bookmarks yet. Tap the star on any medicine.</div>`}
-    ${recent.length ? `<section class="section"><div class="section-head"><div><h2>Recently viewed</h2></div></div>
+  app.innerHTML = `<h1 class="page-title">${esc(t("bookmarksTitle"))}</h1>
+    <p class="muted">${esc(t("bookmarksSub"))}</p>
+    ${list.length ? `<div class="grid">${list.map((m) => medCard(m)).join("")}</div>` : `<div class="card empty">${esc(t("noBookmarks"))}</div>`}
+    ${recent.length ? `<section class="section"><div class="section-head"><div><h2>${esc(t("recentlyViewed"))}</h2></div></div>
       <div class="grid">${recent.map((m) => medCard(m)).join("")}</div></section>` : ""}
-    ${disclaimer}`;
+    ${disclaimer()}`;
   bindBookmarks([...list, ...recent]);
 }
 
-function viewAbout() {
-  app.innerHTML = `<h1 class="page-title">About MedSheba</h1>
+async function viewAbout() {
+  const stats = await api("/api/stats").catch(() => null);
+  app.innerHTML = `<h1 class="page-title">${esc(t("aboutTitle"))}</h1>
   <article class="card">
-    <p>MedSheba is a Bangladesh medicine-guide demo built for Solaiman Sawon's portfolio. It shows how a medicine information service can be organised: search by brand, generic or manufacturer, browse drug classes, view dosage and safety information, and compare sample prices of the same generic.</p>
-    <p>All descriptions were written for this demo. Brand, generic and company names are factual identifiers; prices are sample values and the catalogue is not complete.</p>
-    <h3>Demo admin</h3>
-    <p>Login at <a href="#/admin">Admin</a> with <strong>admin@medsheba.app</strong> / <strong>Admin@123</strong> to add, edit or delete demo medicines. Data resets when the server restarts.</p>
-  </article>${disclaimer}`;
+    <p>${esc(t("aboutP1"))}</p>
+    ${stats && stats.medicines ? `<p>${esc(t("aboutCount", { n: stats.medicines }))}</p>` : ""}
+    <p>${esc(t("aboutP2"))}</p>
+    <h3>${esc(t("aboutAdminTitle"))}</h3>
+    <p>${esc(t("aboutAdmin"))}</p>
+  </article>
+  <article class="card" style="margin-top:16px">
+    <h2 style="margin-top:0">${esc(t("dataSourcesTitle"))}</h2>
+    <h3>${esc(t("dsSeedTitle"))}</h3>
+    <p>${esc(t("dsSeed"))}</p>
+    <h3>${esc(t("dsBulkTitle"))}</h3>
+    <p>${esc(t("dsBulk"))}</p>
+    <p>
+      <a href="https://ccds.ai/projects/BDMedData" target="_blank" rel="noopener noreferrer">BDMedData — ccds.ai</a><br>
+      <a href="https://huggingface.co/datasets/medrxbangladesh/bangladesh-dgda-medicines-enriched" target="_blank" rel="noopener noreferrer">BDMedData dataset — Hugging Face (CC0)</a>
+    </p>
+    <h3>${esc(t("dsMonoTitle"))}</h3>
+    <p>${esc(t("dsMono"))}</p>
+    <p>
+      <a href="https://open.fda.gov" target="_blank" rel="noopener noreferrer">openFDA</a><br>
+      <a href="https://dailymed.nlm.nih.gov" target="_blank" rel="noopener noreferrer">DailyMed (NLM)</a> ·
+      <a href="https://www.nlm.nih.gov/research/umls/rxnorm/index.html" target="_blank" rel="noopener noreferrer">RxNorm (NLM)</a>
+    </p>
+    <p class="muted">${esc(t("dsDisclaimer"))}</p>
+    <p><a class="btn small" href="#/references">${esc(t("referencesTitle"))}</a></p>
+  </article>${disclaimer()}`;
+}
+
+function viewReferences() {
+  const sources = [
+    { name: "DGDA — Directorate General of Drug Administration", url: "https://dgda.gov.bd", what: "refDgdaWhat", lic: "refDgdaLic" },
+    { name: "BDMedData (CC0)", url: "https://ccds.ai/projects/BDMedData", what: "refBdmedWhat", lic: "refBdmedLic" },
+    { name: "Bangladesh DGDA Medicines Enriched — Hugging Face (CC0)", url: "https://huggingface.co/datasets/medrxbangladesh/bangladesh-dgda-medicines-enriched", what: "refHfWhat", lic: "refHfLic" },
+    { name: "openFDA", url: "https://open.fda.gov", what: "refFdaWhat", lic: "refFdaLic" },
+    { name: "DailyMed (NLM)", url: "https://dailymed.nlm.nih.gov", what: "refDailyWhat", lic: "refDailyLic" },
+    { name: "RxNorm (NLM)", url: "https://www.nlm.nih.gov/research/umls/rxnorm/", what: "refRxWhat", lic: "refRxLic" },
+  ];
+  app.innerHTML = `<h1 class="page-title">${esc(t("referencesTitle"))}</h1>
+    <p class="muted">${esc(t("referencesSub"))}</p>
+    <article class="card" style="margin-bottom:16px">
+      <h3 style="margin-top:0">${esc(t("refNoteTitle"))}</h3>
+      <p>${esc(t("refNote"))}</p>
+      <p class="muted">${esc(t("dsDisclaimer"))}</p>
+    </article>
+    <div class="grid two">${sources.map((s) => `<article class="card med-card">
+      <h3>${esc(s.name)}</h3>
+      <p><strong>${esc(t("refProvides"))}:</strong> ${esc(t(s.what))}</p>
+      <p class="generic"><strong>${esc(t("refLicense"))}:</strong> ${esc(t(s.lic))}</p>
+      <div class="card-actions"><a class="btn small ghost-dark" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(t("refVisit"))} ↗</a></div>
+    </article>`).join("")}</div>
+    ${disclaimer()}`;
 }
 
 function viewAdmin() {
   const token = sessionStorage.getItem("medsheba-token");
   if (!token) {
-    app.innerHTML = `<h1 class="page-title">Admin login</h1>
+    app.innerHTML = `<h1 class="page-title">${esc(t("adminLoginTitle"))}</h1>
     <article class="card" style="max-width:460px">
       <form class="form" id="loginForm">
-        <label>Email<input name="email" type="email" value="admin@medsheba.app" required></label>
-        <label>Password<input name="password" type="password" value="Admin@123" required></label>
-        <button class="btn" type="submit">Sign in</button>
-        <p class="muted">Demo login is pre-filled. Public browsing needs no login.</p>
+        <label>${esc(t("email"))}<input name="email" type="email" value="admin@medsheba.app" required></label>
+        <label>${esc(t("password"))}<input name="password" type="password" value="Admin@123" required></label>
+        <button class="btn" type="submit">${esc(t("signIn"))}</button>
+        <p class="muted">${esc(t("loginNote"))}</p>
       </form>
     </article>`;
     document.getElementById("loginForm").onsubmit = async (e) => {
@@ -390,80 +814,85 @@ function viewAdmin() {
       try {
         const data = await api("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: d.get("email"), password: d.get("password") }) });
         sessionStorage.setItem("medsheba-token", data.token);
-        toast("Signed in as admin");
+        toast(t("signedIn"));
         viewAdmin();
       } catch (err) { toast(err.message); }
     };
     return;
   }
   const auth = { Authorization: "Bearer " + token, "Content-Type": "application/json" };
-  app.innerHTML = `<h1 class="page-title">Admin — medicines</h1>
-    <p class="muted">Add or edit demo medicines. Changes reset on server restart.</p>
+  app.innerHTML = `<h1 class="page-title">${esc(t("adminTitle"))}</h1>
+    <p class="muted">${esc(t("adminSub"))}</p>
     <div class="detail-grid">
       <article class="card">
-        <h2 style="margin-top:0" id="formTitle">Add medicine</h2>
+        <h2 style="margin-top:0" id="formTitle">${esc(t("addMedicine"))}</h2>
         <form class="form" id="medForm">
           <input type="hidden" name="id">
           <div class="form-grid">
-            <label>Brand<input name="brand" required></label>
-            <label>Generic<input name="generic" required></label>
-            <label>Strength<input name="strength" placeholder="500 mg"></label>
-            <label>Form<select name="form"><option>Tablet</option><option>Capsule</option><option>Syrup</option><option>Injection</option><option>Cream</option><option>Inhaler</option><option>Powder</option></select></label>
-            <label>Manufacturer<input name="manufacturer" required></label>
-            <label>Pack<input name="pack" placeholder="10 x 10 tablets"></label>
-            <label>Sample price (BDT)<input name="price" type="number" min="0" value="100"></label>
-            <label>Drug class<input name="drugClass" placeholder="Analgesic & Antipyretic"></label>
+            <label>${esc(t("fBrand"))}<input name="brand" required></label>
+            <label>${esc(t("fGeneric"))}<input name="generic" required></label>
+            <label>${esc(t("fStrength"))}<input name="strength" placeholder="500 mg"></label>
+            <label>${esc(t("fForm"))}<select name="form"><option>Tablet</option><option>Capsule</option><option>Syrup</option><option>Injection</option><option>Cream</option><option>Inhaler</option><option>Powder</option></select></label>
+            <label>${esc(t("fManufacturer"))}<input name="manufacturer" required></label>
+            <label>${esc(t("fPack"))}<input name="pack" placeholder="10 x 10 tablets"></label>
+            <label>${esc(t("fPackSize"))}<input name="packSize" placeholder="100 tablets"></label>
+            <label>${esc(t("fPrice"))}<input name="price" type="number" min="0" step="any" value="100"></label>
+            <label>${esc(t("fUnitPrice"))}<input name="unitPrice" type="number" min="0" step="any"></label>
+            <label>${esc(t("fStripPrice"))}<input name="stripPrice" type="number" min="0" step="any"></label>
+            <label>${esc(t("fDrugClass"))}<input name="drugClass" placeholder="Analgesic & Antipyretic"></label>
           </div>
-          <label>Indication<textarea name="indication" rows="2"></textarea></label>
-          <label>Adult dosage<textarea name="dosageAdult" rows="2"></textarea></label>
-          <label>Child dosage<textarea name="dosageChild" rows="2"></textarea></label>
-          <label>Side effects<textarea name="sideEffects" rows="2"></textarea></label>
-          <label>Precautions<textarea name="precautions" rows="2"></textarea></label>
-          <label>Pregnancy<textarea name="pregnancy" rows="2"></textarea></label>
-          <label>Storage<input name="storage"></label>
+          <label>${esc(t("fIndication"))}<textarea name="indication" rows="2"></textarea></label>
+          <label>${esc(t("fAdultDosage"))}<textarea name="dosageAdult" rows="2"></textarea></label>
+          <label>${esc(t("fChildDosage"))}<textarea name="dosageChild" rows="2"></textarea></label>
+          <label>${esc(t("fSideEffects"))}<textarea name="sideEffects" rows="2"></textarea></label>
+          <label>${esc(t("fPrecautions"))}<textarea name="precautions" rows="2"></textarea></label>
+          <label>${esc(t("fPregnancy"))}<textarea name="pregnancy" rows="2"></textarea></label>
+          <label>${esc(t("fStorage"))}<input name="storage"></label>
           <div class="card-actions">
-            <button class="btn" type="submit">Save medicine</button>
-            <button class="btn ghost-dark" type="button" id="clearBtn">Clear</button>
-            <button class="btn ghost-dark" type="button" id="resetBtn">Reset demo data</button>
-            <button class="btn danger" type="button" id="logoutBtn">Sign out</button>
+            <button class="btn" type="submit">${esc(t("saveMedicine"))}</button>
+            <button class="btn ghost-dark" type="button" id="clearBtn">${esc(t("clear"))}</button>
+            <button class="btn ghost-dark" type="button" id="resetBtn">${esc(t("resetData"))}</button>
+            <button class="btn danger" type="button" id="logoutBtn">${esc(t("signOut"))}</button>
           </div>
         </form>
       </article>
       <article class="card">
-        <h2 style="margin-top:0">Catalogue</h2>
-        <div class="toolbar" style="margin:0 0 12px"><input id="adminSearch" type="search" placeholder="Filter…"></div>
-        <div id="adminList" class="muted">Loading…</div>
-        <h3>Audit log</h3><div id="auditList" class="muted">No changes yet.</div>
+        <h2 style="margin-top:0">${esc(t("catalogue"))}</h2>
+        <div class="toolbar" style="margin:0 0 12px"><input id="adminSearch" type="search" placeholder="${esc(t("filter"))}"></div>
+        <div id="adminList" class="muted">${esc(t("loadingDots"))}</div>
+        <h3>${esc(t("auditLog"))}</h3><div id="auditList" class="muted">${esc(t("noChanges"))}</div>
       </article>
     </div>`;
   let meds = [];
   async function loadList() {
-    const data = await api("/api/medicines?limit=60&sort=name");
+    const data = await api("/api/medicines?limit=500&sort=name");
     meds = data.medicines;
     renderList("");
     const audit = await api("/api/admin/audit", { headers: auth }).catch(() => ({ audit: [] }));
     document.getElementById("auditList").innerHTML = audit.audit.length
       ? audit.audit.slice(0, 8).map((a) => `<div>${esc(a.action)} — ${esc(a.detail)} <small>(${esc(a.by)})</small></div>`).join("")
-      : "No changes yet.";
+      : esc(t("noChanges"));
   }
   function renderList(q) {
     const list = meds.filter((m) => (m.brand + m.generic + m.manufacturer).toLowerCase().includes(q.toLowerCase()));
     document.getElementById("adminList").innerHTML = list.slice(0, 30).map((m) =>
       `<div style="display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)">
         <span><strong>${esc(m.brand)}</strong> <small>${esc(m.generic)} · ${taka(m.price)}</small></span>
-        <span><button class="btn small ghost-dark" data-edit="${esc(m.id)}">Edit</button>
-        <button class="btn small danger" data-del="${esc(m.id)}">Delete</button></span></div>`).join("") || "No medicines.";
+        <span><button class="btn small ghost-dark" data-edit="${esc(m.id)}">${esc(t("edit"))}</button>
+        <button class="btn small danger" data-del="${esc(m.id)}">${esc(t("delete"))}</button></span></div>`).join("") || esc(t("noMedicines"));
     document.querySelectorAll("[data-edit]").forEach((b) => (b.onclick = () => {
       const m = meds.find((x) => x.id === b.dataset.edit);
       const form = document.getElementById("medForm");
-      Object.keys(m).forEach((k) => { if (form.elements[k]) form.elements[k].value = m[k]; });
-      document.getElementById("formTitle").textContent = "Edit — " + m.brand;
+      Object.keys(m).forEach((k) => {
+        if (form.elements[k] && (typeof m[k] === "string" || typeof m[k] === "number")) form.elements[k].value = m[k];
+      });
+      document.getElementById("formTitle").textContent = t("editMedicine", { brand: m.brand });
       window.scrollTo({ top: 0, behavior: "smooth" });
     }));
     document.querySelectorAll("[data-del]").forEach((b) => (b.onclick = async () => {
-      if (!confirm("Delete this demo medicine?")) return;
+      if (!confirm(t("deleteConfirm"))) return;
       await api("/api/medicines/" + b.dataset.del, { method: "DELETE", headers: auth });
-      toast("Deleted"); loadList();
+      toast(t("deleted")); loadList();
     }));
   }
   document.getElementById("adminSearch").addEventListener("input", (e) => renderList(e.target.value));
@@ -474,14 +903,14 @@ function viewAdmin() {
     try {
       if (id) await api("/api/medicines/" + id, { method: "PUT", headers: auth, body: JSON.stringify(d) });
       else await api("/api/medicines", { method: "POST", headers: auth, body: JSON.stringify(d) });
-      toast("Medicine saved");
+      toast(t("saved"));
       e.target.reset();
-      document.getElementById("formTitle").textContent = "Add medicine";
+      document.getElementById("formTitle").textContent = t("addMedicine");
       loadList();
     } catch (err) { toast(err.message); }
   };
-  document.getElementById("clearBtn").onclick = () => { document.getElementById("medForm").reset(); document.getElementById("formTitle").textContent = "Add medicine"; };
-  document.getElementById("resetBtn").onclick = async () => { await api("/api/admin/reset", { method: "POST", headers: auth }); toast("Demo data reset"); loadList(); };
+  document.getElementById("clearBtn").onclick = () => { document.getElementById("medForm").reset(); document.getElementById("formTitle").textContent = t("addMedicine"); };
+  document.getElementById("resetBtn").onclick = async () => { await api("/api/admin/reset", { method: "POST", headers: auth }); toast(t("dataReset")); loadList(); };
   document.getElementById("logoutBtn").onclick = () => { sessionStorage.removeItem("medsheba-token"); viewAdmin(); };
   loadList();
 }
@@ -496,6 +925,7 @@ async function router() {
     if (!parts.length) return await viewHome();
     if (parts[0] === "search") return await viewSearch(params);
     if (parts[0] === "medicine") return await viewMedicine(parts[1]);
+    if (parts[0] === "alternates") return await viewAlternates(parts[1]);
     if (parts[0] === "generics") return await viewGenerics();
     if (parts[0] === "generic") return await viewGeneric(parts.slice(1).join("/"));
     if (parts[0] === "compare") return await viewCompare(parts.slice(1).join("/"));
@@ -504,11 +934,12 @@ async function router() {
     if (parts[0] === "classes") return await viewClasses();
     if (parts[0] === "class") return await viewClass(parts.slice(1).join("/"));
     if (parts[0] === "favorites") return viewFavorites();
-    if (parts[0] === "about") return viewAbout();
+    if (parts[0] === "about") return await viewAbout();
+    if (parts[0] === "references") return viewReferences();
     if (parts[0] === "admin") return viewAdmin();
-    app.innerHTML = `<div class="card empty" style="margin-top:30px">Page not found. <a href="#/">Go home</a></div>`;
+    app.innerHTML = `<div class="card empty" style="margin-top:30px">${esc(t("pageNotFound"))} <a href="#/">${esc(t("goHome"))}</a></div>`;
   } catch (err) {
-    app.innerHTML = `<div class="card empty" style="margin-top:30px">${esc(err.message)}. <a href="#/">Go home</a></div>`;
+    app.innerHTML = `<div class="card empty" style="margin-top:30px">${esc(err.message)}. <a href="#/">${esc(t("goHome"))}</a></div>`;
   }
 }
 
@@ -519,5 +950,7 @@ document.getElementById("themeBtn").onclick = () => {
   document.documentElement.dataset.theme = next;
   localStorage.setItem("medsheba-theme", next);
 };
+document.querySelectorAll(".lang-btn").forEach((b) => { b.onclick = () => setLang(b.dataset.lang); });
+applyLang();
 window.addEventListener("hashchange", router);
 router();

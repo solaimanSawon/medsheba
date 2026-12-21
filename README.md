@@ -2,46 +2,77 @@
 
 **Live Demo:** https://medsheba.vercel.app
 
-A medicine information website demo for Bangladesh, built as a portfolio project by Solaiman Sawon. Search medicines by brand, generic or manufacturer, browse drug classes, read dosage and safety information, and compare sample prices of the same generic.
+A bilingual (English / বাংলা) medicine information website demo for Bangladesh, built as a portfolio project by Solaiman Sawon. Search medicines by brand, generic or manufacturer, browse drug classes, read full monograph sections, and compare sample prices of alternate brands.
 
-> **Disclaimer:** Demo portfolio project with sample data and sample prices. This is not medical advice and does not replace a doctor or pharmacist. Always consult a qualified healthcare professional before taking any medicine. All descriptions were written for this demo; brand, generic and company names are factual identifiers.
+> **Disclaimer:** Demo portfolio project with sample data and sample prices. This is not medical advice and does not replace a doctor or pharmacist. Always consult a qualified healthcare professional before taking any medicine.
 
 ## Features
 
-- **Home search with autocomplete** — brand, generic and manufacturer suggestions as you type, plus popular searches
-- **Medicine catalogue** — 88 sample medicines across 42 generics, 12 drug classes and 18 manufacturers, with form/manufacturer/class filters, price sorting and show-more paging
-- **Medicine detail pages** — overview, adult/child dosage, side effects, precautions, pregnancy note, storage, pack and sample price in tabs
-- **Alternatives & price comparison** — every brand of the same generic in one table, lowest sample price highlighted
-- **Generics index & detail** — brand count, forms and sample price range per generic
-- **Manufacturers index & detail** — companies represented in the catalogue and their medicines
-- **Drug classes** — antibiotics, analgesics, antihistamines, acid reducers, antidiabetics, antihypertensives, asthma, vitamins, antifungals and more
+- **Bilingual EN / বাংলা** — header language toggle (persisted), all UI labels and medicine monograph summaries in both languages; brand/generic/company names stay in English, prices shown in ৳
+- **Home search with autocomplete** — brand, generic and manufacturer suggestions, plus popular searches
+- **Medicine catalogue** — 339 sample medicines across 132 generics, 16 drug classes and 25 manufacturers, with form/manufacturer/class filters, price sorting and show-more paging
+- **Full medicine detail** — header (brand, form, generic, strength, manufacturer), Unit Price / Strip Price / pack price, Indications (bullets), Pharmacology, Dosage & Administration (adult/child), Interaction, Contraindications, Side Effects, Pregnancy & Lactation, Precautions & Warnings, Storage
+- **Alternate Brands** — dedicated view per generic with manufacturer, strength, form, unit/strip/pack prices, cheapest highlighted, sort by price/name, search within alternates; also linked from generic pages
+- **Alternatives & price comparison** — every brand of the same generic, lowest sample price highlighted
+- **Generics / Manufacturers / Drug classes** — index and detail pages with price ranges
 - **Bookmarks & recently viewed** — saved on the visitor's device (localStorage)
 - **Admin demo** — add/edit/delete medicines with an audit log; public browsing needs no login
+- **References page** — data sources with licenses and links, linked from footer and About
 - Clean light medical design with muted teal accent, dark-mode toggle, mobile-first responsive layout
 
 ## Demo login
 
 - Admin: `admin@medsheba.app` / `Admin@123`
 
-Data is an in-memory seed catalogue and resets when the server restarts.
+## Database
+
+- **PostgreSQL persistence:** when `DATABASE_URL` is set (Neon on Vercel), medicines and the audit log live in PostgreSQL tables (`medicines`, `audit_log`). Tables are created if missing and seeded from `data.js` + `monograph-a/b/c.js` **only when the medicines table is empty**, so admin edits survive restarts and redeploys. `/health` reports `db: "postgres"` and the medicine count.
+- **In-memory fallback:** without `DATABASE_URL` (local development/tests) the seed catalogue is held in memory and resets on restart. `/health` reports `db: "memory"`.
+- Admin "Reset demo data" reseeds the catalogue in either mode (audit log is kept).
+
+## Data sources & references
+
+Current demo data is **original**: monograph descriptions are own-word summaries of public pharmacology facts, brand/generic/company names are factual identifiers, and prices are sample demo values. Nothing was scraped or copied from MedEx or any copyrighted site (no text, data, images or branding).
+
+Free/legal sources referenced for catalog and monograph enrichment:
+
+| Source | What it provides | License | Link |
+| --- | --- | --- | --- |
+| DGDA public registry | Official Bangladesh drug registration facts (brand/generic/company) | Public registry | https://dgda.gov.bd |
+| BDMedData | Open catalog dataset derived from the DGDA registry; optional bulk-import source | CC0 | https://ccds.ai/projects/BDMedData |
+| Bangladesh DGDA medicines (enriched) | HuggingFace mirror/enrichment of the DGDA catalog | CC0 | https://huggingface.co/datasets/medrxbangladesh/bangladesh-dgda-medicines-enriched |
+| openFDA | US FDA drug label / adverse-event data for monograph enrichment | Public domain | https://open.fda.gov |
+| DailyMed (NLM) | Official drug labels | Free (NLM) | https://dailymed.nlm.nih.gov |
+| RxNorm (NLM) | Normalized drug names | Free (NLM) | https://www.nlm.nih.gov/research/umls/rxnorm/ |
+
+### Bulk catalog import (optional)
+
+`scripts/import-bdmeddata.js` imports a downloaded BDMedData/DGDA CSV or JSON export (CC0, attribution in the script header) into a separate PostgreSQL `catalog_medicines` table, leaving the curated detailed catalogue untouched:
+
+```bash
+DATABASE_URL=postgres://... node scripts/import-bdmeddata.js path/to/data.csv
+node scripts/import-bdmeddata.js path/to/data.json --dry-run
+```
 
 ## Tech
 
-- Node.js + Express API (no build step)
-- Vanilla JS single-page frontend, hash routing
-- In-memory seed database (`data.js`)
+- Node.js + Express API (no build step), `pg` for PostgreSQL
+- Vanilla JS single-page frontend, hash routing, Hind Siliguri for Bangla
+- Seed catalogue in `data.js` + monographs in `monograph-a.js`, `monograph-b.js`, `monograph-c.js`; store layer in `db.js`
 - Vercel-ready: `api/index.js` exports the Express app, `vercel.json` rewrites all routes to it
 
 ## API
 
+- `GET /health` — ok, db mode (`postgres`/`memory`), medicine count
 - `GET /api/medicines?search=&form=&manufacturer=&drugClass=&sort=&page=&limit=`
 - `GET /api/medicines/:id` — detail with alternatives and same-class medicines
+- `GET /api/medicines/:id/alternates` — alternate brands of the same generic
 - `GET /api/search/suggest?q=`
 - `GET /api/generics`, `GET /api/generics/:name`
 - `GET /api/manufacturers`, `GET /api/manufacturers/:name`
 - `GET /api/classes`, `GET /api/classes/:name`
 - `GET /api/compare/:generic`
-- `POST /api/auth/login`, admin `POST/PUT/DELETE /api/medicines`
+- `POST /api/auth/login`, admin `POST/PUT/DELETE /api/medicines`, `GET /api/admin/audit`, `POST /api/admin/reset`
 
 ## Run locally
 
@@ -50,4 +81,10 @@ npm install
 npm start
 # open http://localhost:3000
 npm test
+```
+
+With a database:
+
+```bash
+DATABASE_URL=postgres://user:pass@host/db?sslmode=require npm start
 ```

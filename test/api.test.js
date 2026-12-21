@@ -10,10 +10,10 @@ async function main() {
     const get = async (p) => { const r = await fetch(base + p); return { status: r.status, body: await r.json() }; };
 
     let r = await get("/health");
-    check("health + at least 60 medicines", () => { assert.strictEqual(r.body.ok, true); assert.ok(r.body.medicines >= 60); });
+    check("health + 300+ medicines + db mode", () => { assert.strictEqual(r.body.ok, true); assert.ok(r.body.medicines >= 300); assert.ok(["memory","postgres"].includes(r.body.db)); });
 
     r = await get("/api/stats");
-    check("stats counts", () => { assert.ok(r.body.generics >= 30); assert.ok(r.body.manufacturers >= 10); assert.strictEqual(r.body.classes, 12); });
+    check("stats counts", () => { assert.ok(r.body.generics >= 100); assert.ok(r.body.manufacturers >= 20); assert.ok(r.body.classes >= 16); });
 
     r = await get("/api/medicines?search=paracetamol&limit=60");
     check("search by generic", () => { assert.ok(r.body.total >= 4); assert.ok(r.body.medicines.every((m) => m.generic === "Paracetamol")); });
@@ -46,6 +46,21 @@ async function main() {
       assert.ok(r.body.medicine.dosageAdult && r.body.medicine.sideEffects && r.body.medicine.pregnancy);
     });
 
+    check("detail monograph sections + prices + bangla", () => {
+      const med = r.body.medicine;
+      assert.ok(med.pharmacology && med.interactions && med.contraindications && med.pregnancyLactation);
+      assert.ok(Array.isArray(med.indications) && med.indications.length >= 1);
+      assert.ok(med.unitPrice > 0 && med.stripPrice >= med.unitPrice && med.packSize);
+      assert.ok(med.bn && /[\u0980-\u09FF]/.test(med.bn.indication) && /[\u0980-\u09FF]/.test(med.bn.pharmacology));
+    });
+
+    r = await get("/api/medicines/" + first.id + "/alternates");
+    check("alternate brands endpoint", () => {
+      assert.ok(r.body.total >= 4);
+      assert.ok(r.body.alternates.every((m) => m.generic === "Paracetamol" && m.unitPrice > 0 && m.manufacturer));
+      assert.ok(r.body.cheapestId);
+    });
+
     r = await get("/api/compare/Paracetamol");
     check("price comparison cheapest highlighted", () => {
       assert.strictEqual(r.body.comparison[0].cheapest, true);
@@ -53,7 +68,7 @@ async function main() {
     });
 
     r = await get("/api/generics");
-    check("generics index", () => assert.ok(r.body.total >= 30));
+    check("generics index", () => assert.ok(r.body.total >= 100));
     r = await get("/api/generics/Omeprazole");
     check("generic detail price range", () => { assert.ok(r.body.medicines.length >= 3); assert.ok(r.body.priceMin <= r.body.priceMax); });
 
@@ -63,7 +78,7 @@ async function main() {
     check("manufacturer detail", () => assert.ok(r.body.total >= 5));
 
     r = await get("/api/classes");
-    check("classes index", () => assert.strictEqual(r.body.total, 12));
+    check("classes index", () => assert.ok(r.body.total >= 16));
     r = await get("/api/classes/Antibiotic");
     check("class detail", () => assert.ok(r.body.total >= 10));
 
@@ -92,6 +107,28 @@ async function main() {
 
     r = await get("/api/medicines/not-a-real-id");
     check("missing medicine 404", () => assert.strictEqual(r.status, 404));
+
+    const { selectMode, rowToMedicine } = require("../db");
+    check("db mode selection", () => {
+      assert.strictEqual(selectMode("postgres://x"), "postgres");
+      assert.strictEqual(selectMode(""), "memory");
+      assert.strictEqual(selectMode(undefined), "memory");
+      const mapped = rowToMedicine({ id: "a", brand: "B", price: "120.50", unit_price: "1.20", indications: ["Fever"], bn: { indication: "জ্বর" } });
+      assert.strictEqual(mapped.price, 120.5);
+      assert.strictEqual(mapped.unitPrice, 1.2);
+      assert.deepStrictEqual(mapped.indications, ["Fever"]);
+      assert.strictEqual(mapped.bn.indication, "জ্বর");
+    });
+
+    const fs = require("fs");
+    const appJs = fs.readFileSync(require("path").join(__dirname, "..", "public", "app.js"), "utf8");
+    const indexHtml = fs.readFileSync(require("path").join(__dirname, "..", "public", "index.html"), "utf8");
+    check("language toggle + references + alternate brands in frontend", () => {
+      assert.ok(appJs.includes("medsheba-lang") && appJs.includes("বাংলা"));
+      assert.ok(appJs.includes("Alternate Brands") && appJs.includes("বিকল্প ব্র্যান্ড"));
+      assert.ok(appJs.includes("references") || indexHtml.includes("references"));
+      assert.ok(appJs.includes("তথ্যসূত্র") || indexHtml.includes("তথ্যসূত্র"));
+    });
 
     console.log("\n" + passed + " tests passed");
   } finally {

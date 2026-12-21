@@ -5,47 +5,56 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MedSheba — Bangladesh Medicine Guide</title>
 <meta name="description" content="MedSheba demo: search medicines by brand, generic or manufacturer, compare sample prices and explore drug classes in Bangladesh. Portfolio demo, not medical advice.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
 <header class="topbar">
   <a class="brand" href="#/">
     <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 4v16M4 12h16"/></svg></span>
-    <span><strong>MedSheba</strong><small>Bangladesh medicine guide</small></span>
+    <span><strong>MedSheba</strong><small data-i18n="brandTagline">Bangladesh medicine guide</small></span>
   </a>
   <nav class="main-nav" aria-label="Main">
-    <a href="#/">Home</a>
-    <a href="#/search">Medicines</a>
-    <a href="#/generics">Generics</a>
-    <a href="#/manufacturers">Manufacturers</a>
-    <a href="#/classes">Drug Classes</a>
-    <a href="#/favorites">Bookmarks</a>
-    <a href="#/about">About</a>
+    <a href="#/" data-i18n="navHome">Home</a>
+    <a href="#/search" data-i18n="navMedicines">Medicines</a>
+    <a href="#/generics" data-i18n="navGenerics">Generics</a>
+    <a href="#/manufacturers" data-i18n="navManufacturers">Manufacturers</a>
+    <a href="#/classes" data-i18n="navClasses">Drug Classes</a>
+    <a href="#/favorites" data-i18n="navBookmarks">Bookmarks</a>
+    <a href="#/about" data-i18n="navAbout">About</a>
   </nav>
   <div class="top-actions">
+    <div class="lang-toggle" role="group" aria-label="Language / ভাষা">
+      <button type="button" class="lang-btn" id="langEn" data-lang="en" aria-pressed="true">English</button>
+      <button type="button" class="lang-btn" id="langBn" data-lang="bn" aria-pressed="false">বাংলা</button>
+    </div>
     <button id="themeBtn" class="icon-btn" title="Toggle dark mode" aria-label="Toggle dark mode">◐</button>
-    <a class="btn ghost small" href="#/admin">Admin</a>
+    <a class="btn ghost small" href="#/admin" data-i18n="navAdmin">Admin</a>
   </div>
 </header>
 
-<main id="app" class="wrap"><p class="muted center pad">Loading MedSheba…</p></main>
+<main id="app" class="wrap"><p class="muted center pad" data-i18n="loading">Loading MedSheba…</p></main>
 
 <footer class="footer">
   <div class="wrap foot-grid">
     <div>
       <strong>MedSheba</strong>
-      <p>Bangladesh medicine guide — a portfolio demo by Solaiman Sawon.</p>
+      <p data-i18n="footerTagline">Bangladesh medicine guide — a portfolio demo by Solaiman Sawon.</p>
+      <p><span data-i18n="footerRefLine">Data sources and licenses:</span> <a href="#/references" data-i18n="referencesTitle" style="display:inline">References</a></p>
     </div>
     <div>
-      <strong>Explore</strong>
-      <a href="#/search">All medicines</a>
-      <a href="#/generics">Generics</a>
-      <a href="#/manufacturers">Manufacturers</a>
-      <a href="#/classes">Drug classes</a>
+      <strong data-i18n="footerExplore">Explore</strong>
+      <a href="#/search" data-i18n="footerAllMedicines">All medicines</a>
+      <a href="#/generics" data-i18n="navGenerics">Generics</a>
+      <a href="#/manufacturers" data-i18n="navManufacturers">Manufacturers</a>
+      <a href="#/classes" data-i18n="navClasses">Drug classes</a>
+      <a href="#/references" data-i18n="referencesTitle">References</a>
     </div>
     <div class="disclaimer">
-      <strong>Disclaimer</strong>
-      <p>Demo portfolio project with sample data and sample prices. This is not medical advice and does not replace a doctor or pharmacist. Always consult a qualified healthcare professional before taking any medicine.</p>
+      <strong data-i18n="disclaimerTitle">Disclaimer</strong>
+      <p data-i18n="disclaimerText">Demo portfolio project with sample data and sample prices. This is not medical advice and does not replace a doctor or pharmacist. Always consult a qualified healthcare professional before taking any medicine.</p>
     </div>
   </div>
 </footer>
